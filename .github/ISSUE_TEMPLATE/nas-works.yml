@@ -1,0 +1,56 @@
+name: NAS works
+description: Tell us which NAS you use successfully (or with problems), so the list of tested models grows
+labels: [nas-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing. Reports of what works are as valuable as bug reports. They let us mark your model as tested in the README.
+
+        **Please remove personal data before you post anything:** names of people, passwords, serial numbers and IP addresses.
+
+        🇩🇪 Du darfst gerne auf Deutsch schreiben.
+  - type: input
+    id: nas
+    attributes:
+      label: NAS and its system version
+      placeholder: UGREEN DXP2800, UGOS Pro 1.22.1.0022
+    validations:
+      required: true
+  - type: checkboxes
+    id: tested
+    attributes:
+      label: What works
+      options:
+        - label: Connection and login
+        - label: Temperature of the NAS
+        - label: Temperatures of the drives
+        - label: Used space
+        - label: Speed of the fan
+        - label: UPS
+        - label: The problem sensor and its notification
+        - label: Sleeping drives stay asleep
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works as expected
+        - Works, with small problems
+        - Does not work
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything that did not work or looked odd.
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Plugin and Homebridge versions
+      placeholder: Plugin 1.0.0, Homebridge 2.6.0
+    validations:
+      required: true

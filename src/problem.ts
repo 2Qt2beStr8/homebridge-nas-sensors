@@ -1,5 +1,5 @@
 import type { Language, Status } from './nas.js';
-import { nameOf, stateText } from './texts.js';
+import { stateText } from './texts.js';
 
 /** Something is wrong. The text is for the log and the settings page. */
 export interface Problem {

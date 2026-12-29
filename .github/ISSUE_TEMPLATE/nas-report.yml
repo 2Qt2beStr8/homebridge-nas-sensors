@@ -1,0 +1,39 @@
+name: Value missing or wrong
+description: A value of your NAS is missing or shown incorrectly
+labels: [nas-support]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The settings page can create a report with the answers of your NAS: open your NAS there, then **Is a value missing or wrong?** and **Create report**. Serial numbers, addresses and names of people are left out.
+
+        **Please have a quick look at the report before you post it.** The names of your drives and volumes are in it.
+
+        🇩🇪 Du darfst gerne auf Deutsch schreiben.
+  - type: input
+    id: nas
+    attributes:
+      label: NAS and its system version
+      placeholder: UGREEN DXP2800, UGOS Pro 1.22.1.0022
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What is missing or wrong, and what does the NAS itself show?
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin and Homebridge versions
+      placeholder: Plugin 1.0.0, Homebridge 2.6.0
+    validations:
+      required: true
