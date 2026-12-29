@@ -120,6 +120,29 @@ test('a page that cannot be read does not stop the others', async t => {
   assert.deepEqual(status.notes, ['The page "storage" could not be read: Synology answered with code 103.']);
 });
 
+test('a storage page that is not JSON does not stop the system page', async t => {
+  const server = createServer((request, response) => {
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => chunks.push(chunk));
+    request.on('end', () => {
+      const api = new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get('api');
+      response.end(api === 'SYNO.API.Auth' ? JSON.stringify({ data: { sid: 'abc' }, success: true }) : api === 'SYNO.DSM.Info' ? JSON.stringify({ data: { model: 'DS918+' }, success: true }) : '<html>');
+    });
+  });
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const quiet = { debug: () => undefined, info: () => undefined, warn: () => undefined };
+  const nas = new SynologyNas({ address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, username: 'a', password: 'b', language: 'en' }, quiet);
+  t.after(() => nas.close());
+  const status = await nas.read();
+  assert.equal(status.model, 'DS918+');
+  assert.equal(status.drives, undefined);
+  assert.deepEqual(status.notes, ['The page "storage" could not be read: At this address, there is no Synology NAS with DSM.']);
+});
+
 test('answers that make no sense do not break anything', async t => {
   const { nas, dsm } = await setup(t);
   dsm.nonsense = true;

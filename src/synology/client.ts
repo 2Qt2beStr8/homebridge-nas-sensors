@@ -71,7 +71,7 @@ export class SynologyNas implements Nas {
     try {
       pages.storage = await this.get('storage');
     } catch (error) {
-      if (!(error instanceof NasError) || (error.kind !== 'failed' && error.kind !== 'no-permission')) {
+      if (!(error instanceof NasError) || !['failed', 'no-permission', 'other-device'].includes(error.kind)) {
         throw error;
       }
       notes.push(`The page "storage" could not be read: ${error.message}`);
