@@ -12,6 +12,8 @@ const ENTITIES = new Map([['lt', '<'], ['gt', '>'], ['amp', '&'], ['quot', '"'],
 /** A start tag. Quotes may contain a ">". */
 const TAG = /<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
 const ATTRIBUTE = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+/** Deeper elements are only text. A NAS does not nest this deep, and a recursion has to end. */
+const MAX_DEPTH = 64;
 
 function decode(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name: string) => {
@@ -108,4 +110,23 @@ export function all(node: XmlNode | undefined, name: string): XmlNode[] {
 export function value(node: XmlNode | undefined, ...names: string[]): string | undefined {
   const text = find(node, ...names)?.text;
   return text === undefined || text === '' ? undefined : text;
+}
+
+/** An element as plain objects: the name of a child is the key and its text the value. Children with the same name make a list. Attributes are left out. */
+export function toObject(node: XmlNode, depth = 0): unknown {
+  if (node.children.length === 0 || depth >= MAX_DEPTH) {
+    return node.text;
+  }
+  const groups = new Map<string, unknown[]>();
+  for (const child of node.children) {
+    const item = toObject(child, depth + 1);
+    const list = groups.get(child.name);
+    if (list) {
+      list.push(item);
+    } else {
+      groups.set(child.name, [item]);
+    }
+  }
+  // fromEntries makes own properties, so an element called __proto__ changes nothing.
+  return Object.fromEntries([...groups].map(([name, items]) => [name, items.length === 1 ? items[0] : items]));
 }

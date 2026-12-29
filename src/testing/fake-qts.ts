@@ -61,6 +61,8 @@ export class FakeQts {
   readonly issued: string[] = [];
   logins = 0;
   twoFactor = false;
+  /** The login answers with a valid QDocRoot that has neither authPassed nor authSid. */
+  emptyLogin = false;
   /** No session is accepted, even a new one. */
   rejectSessions = false;
   /** The disk page answers with status 500. */
@@ -115,6 +117,9 @@ export class FakeQts {
       this.logins++;
       if (this.twoFactor) {
         return [200, `${HEAD}<authPassed><![CDATA[0]]></authPassed><need_2sv><![CDATA[1]]></need_2sv></QDocRoot>\n`];
+      }
+      if (this.emptyLogin) {
+        return [200, `${HEAD}</QDocRoot>\n`];
       }
       const form = new URLSearchParams(body);
       const password = Buffer.from(form.get('pwd') ?? '', 'base64').toString('utf8');

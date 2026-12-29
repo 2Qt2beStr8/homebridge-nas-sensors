@@ -27,6 +27,9 @@ const failsWith = (kind: Failure) => (error: unknown): boolean => {
   return true;
 };
 
+/** The value at the end of a path of keys. */
+const at = (value: unknown, ...path: string[]): unknown => path.reduce<unknown>((node, key) => (typeof node === 'object' && node !== null ? (node as Record<string, unknown>)[key] : undefined), value);
+
 test('signs in once and reads all values', async t => {
   const { nas, qts } = await setup(t);
   const status = await nas.read();
@@ -85,6 +88,13 @@ test('a wrong password is tried only once', async t => {
   assert.equal(qts.logins, 1);
   await assert.rejects(nas.read(), failsWith('refused'));
   assert.equal(qts.logins, 2);
+});
+
+test('a login answer with neither authPassed nor authSid is refused, not failed', async t => {
+  const { nas, qts } = await setup(t);
+  qts.emptyLogin = true;
+  await assert.rejects(nas.read(), failsWith('refused'));
+  assert.equal(qts.logins, 1);
 });
 
 test('explains an account with a second factor', async t => {
@@ -148,11 +158,28 @@ test('stops at once when Homebridge stops', async t => {
   await assert.rejects(reading);
 });
 
-test('raw gives the answers as they are', async t => {
+test('raw gives the answers as objects, not as XML', async t => {
   const { nas } = await setup(t);
   const raw = await nas.raw();
   assert.deepEqual(Object.keys(raw), ['system', 'disks', 'volumes', 'notes']);
-  assert.match(String(raw['system']), /<displayModelName>/);
+  assert.equal(at(raw, 'system', 'model', 'displayModelName'), 'TS-451');
+  assert.equal(at(raw, 'system', 'func', 'ownContent', 'root', 'sysfan1'), '527');
+  assert.equal(at(raw, 'system', 'func', 'ownContent', 'root', 'timezone'), '(GMT-05:00) Eastern Time(US &amp; Canada)');
+  const entries = at(raw, 'disks', 'Disk_Info', 'entry');
+  assert.ok(Array.isArray(entries));
+  assert.equal(entries.length, 4);
+  assert.equal(at(entries[0], 'HDNo'), '0:1');
+  assert.equal(at(entries[3], 'Temperature', 'oC'), '28');
+  assert.equal(at(raw, 'volumes', 'volumeList', 'volume', 'volumeLabel'), 'DataVol1');
+  assert.equal((at(raw, 'volumes', 'volumeUseList', 'volumeUse') as unknown[]).length, 2);
+  assert.ok(!JSON.stringify(raw).includes('<'));
+});
+
+test('raw leaves out a page that could not be read', async t => {
+  const { nas, qts } = await setup(t);
+  qts.breakDisks = true;
+  const raw = await nas.raw();
+  assert.deepEqual(Object.keys(raw), ['system', 'volumes', 'notes']);
 });
 
 test('neither the password nor the session gets into the log or an error', async t => {
