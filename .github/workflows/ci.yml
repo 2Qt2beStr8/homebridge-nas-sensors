@@ -1,0 +1,60 @@
+name: CI
+on:
+  push:
+    branches: [main, beta]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=2000
+      - run: npm run lint
+      - run: npm test
+  homebridge:
+    name: Real Homebridge (${{ matrix.bridge }} bridge)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        bridge: [child, main]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=2000
+      # The values also have to be usable there.
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts @2qt2bestr8/homebridge-smart-sensors
+      - run: npm run test:homebridge -- ${{ matrix.bridge }}
+  settings:
+    name: Settings page (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [en, de]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=2000
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core
+      - run: node scripts/real-ui.mjs ${{ matrix.language }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: settings-page-${{ matrix.language }}
+          path: pictures

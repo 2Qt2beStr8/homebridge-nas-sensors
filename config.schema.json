@@ -1,0 +1,111 @@
+{
+  "pluginAlias": "NasSensors",
+  "pluginType": "platform",
+  "singular": true,
+  "customUi": true,
+  "headerDisplay": "Your NAS in Apple Home: temperatures, drives, used space, fan and UPS.",
+  "footerDisplay": "[Guide](https://github.com/2Qt2beStr8/homebridge-nas-sensors#readme) · [Open an issue](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new/choose)",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Name",
+        "type": "string",
+        "default": "NAS Sensors"
+      },
+      "devices": {
+        "title": "NAS",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "title": "ID",
+              "type": "string",
+              "description": "Stays the same when the NAS gets a new name."
+            },
+            "name": {
+              "title": "Name in the Home app",
+              "type": "string"
+            },
+            "address": {
+              "title": "Address",
+              "type": "string",
+              "description": "For example 192.168.1.20. Without a port, 9999 is used, or 9443 with https://."
+            },
+            "username": {
+              "title": "User name",
+              "type": "string"
+            },
+            "password": {
+              "title": "Password",
+              "type": "string",
+              "x-schema-form": {
+                "type": "password"
+              }
+            },
+            "show": {
+              "title": "Message when there is a problem",
+              "type": "string",
+              "default": "contact",
+              "oneOf": [
+                {
+                  "title": "Normal (contact sensor)",
+                  "enum": [
+                    "contact"
+                  ]
+                },
+                {
+                  "title": "Critical (leak sensor)",
+                  "enum": [
+                    "leak"
+                  ]
+                }
+              ]
+            },
+            "full": {
+              "title": "A volume is full from (percent)",
+              "type": "number",
+              "description": "The default is 90. With 0, a full volume is never reported."
+            },
+            "offline": {
+              "title": "Also report when the NAS does not answer for 10 minutes",
+              "type": "boolean",
+              "default": false
+            },
+            "hide": {
+              "title": "Values that do not appear in the Home app",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "language": {
+        "title": "Language of the sensor names",
+        "type": "string",
+        "oneOf": [
+          {
+            "title": "English",
+            "enum": [
+              "en"
+            ]
+          },
+          {
+            "title": "Deutsch",
+            "enum": [
+              "de"
+            ]
+          }
+        ]
+      },
+      "debug": {
+        "title": "Debug logging",
+        "type": "boolean",
+        "default": false
+      }
+    }
+  }
+}

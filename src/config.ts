@@ -1,0 +1,122 @@
+import type { PlatformConfig } from 'homebridge';
+import { list, number, record, text } from './data.js';
+import type { Language, Login } from './nas.js';
+
+/** How the problem sensor appears in the Home app. Only a leak sensor sends a critical message. */
+export type ShowAs = 'contact' | 'leak';
+
+export interface NasSettings extends Login {
+  /** Stays the same when the NAS gets a new name or address, so rooms and automations are kept. */
+  id: string;
+  name: string;
+  show: ShowAs;
+  /** A volume counts as full from this percentage. Undefined: never. */
+  full: number | undefined;
+  /** Also report when the NAS does not answer. */
+  offline: boolean;
+  /** Keys of values that do not appear in the Home app. */
+  hide: ReadonlySet<string>;
+}
+
+export interface Settings {
+  devices: NasSettings[];
+  /** Write more to the log. */
+  debug: boolean;
+  /** What is wrong in the settings, for the log. */
+  problems: string[];
+  /** False if a NAS was left out. Then no accessory may be removed: a typing error must not cost rooms and automations. */
+  complete: boolean;
+}
+
+const MAX_NAME_LENGTH = 64;
+const PORTS: Record<string, string> = { 'http:': '9999', 'https:': '9443' };
+
+/** A name that HomeKit accepts: letters, numbers, spaces and simple punctuation, with a letter or number at both ends. */
+export function homeName(name: string): string {
+  return name
+    .replace(/[^\p{L}\p{N}\p{Zs}’'&!._:;()/,-]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .slice(0, MAX_NAME_LENGTH)
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+
+/** "192.168.1.20" becomes "http://192.168.1.20:9999". Undefined if it is no address. */
+export function readAddress(value: unknown): string | undefined {
+  const entered = text(value);
+  if (!entered) {
+    return undefined;
+  }
+  const full = /^[a-z][a-z0-9+.-]*:\/\//i.test(entered) ? entered : `http://${entered}`;
+  if (!URL.canParse(full)) {
+    return undefined;
+  }
+  const url = new URL(full);
+  const port = PORTS[url.protocol];
+  if (!port || !url.hostname) {
+    return undefined;
+  }
+  // new URL() drops the ports 80 and 443.
+  const typed = /^[^/?#]*:(\d+)$/.exec(full.replace(/^[^/]*\/\//, '').replace(/[/?#].*$/, ''))?.[1];
+  return `${url.protocol}//${url.hostname}:${typed ?? port}`.replace(/^http:(.*):80$/, 'http:$1').replace(/^https:(.*):443$/, 'https:$1');
+}
+
+export function readLanguage(value: unknown): Language {
+  return value === 'de' ? 'de' : 'en';
+}
+
+/** A text instead of the login says what is missing. */
+export function readLogin(value: unknown, language: Language): Login | string {
+  const entry = record(value);
+  const address = readAddress(entry['address']);
+  const username = text(entry['username']);
+  const { password } = entry;
+  if (!address) {
+    return text(entry['address']) ? 'the address is not valid' : 'the address is missing';
+  }
+  if (!username) {
+    return 'the user name is missing';
+  }
+  // A password that consists of digits can be a number in a config.json that was written by hand.
+  return typeof password === 'string' && password !== '' || typeof password === 'number'
+    ? { address, username, password: String(password), language }
+    : 'the password is missing';
+}
+
+/** 0 means never, no entry means the default. */
+function readFull(value: unknown): number | undefined {
+  if (value === undefined) {
+    return 90;
+  }
+  const full = number(value);
+  return full !== undefined && full >= 1 && full <= 100 ? full : undefined;
+}
+
+export function readSettings(config: PlatformConfig | Record<string, unknown>): Settings {
+  const block = record(config);
+  const language = readLanguage(block['language']);
+  const settings: Settings = { devices: [], debug: block['debug'] === true, problems: [], complete: true };
+  const ids = new Set<string>();
+  for (const [index, value] of list(block['devices']).entries()) {
+    const entry = record(value);
+    const name = homeName(text(entry['name']) ?? '') || `NAS ${index + 1}`;
+    const login = readLogin(entry, language);
+    const id = text(entry['id']) ?? text(entry['address']) ?? '';
+    const problem = typeof login === 'string' ? login : ids.has(id) ? 'it is there twice' : undefined;
+    if (problem !== undefined || typeof login === 'string') {
+      settings.problems.push(`"${name}": ${problem}. Open it in the plugin settings.`);
+      settings.complete = false;
+      continue;
+    }
+    ids.add(id);
+    settings.devices.push({
+      ...login,
+      id,
+      name,
+      show: entry['show'] === 'leak' ? 'leak' : 'contact',
+      full: readFull(entry['full']),
+      offline: entry['offline'] === true,
+      hide: new Set(list(entry['hide']).filter(item => typeof item === 'string')),
+    });
+  }
+  return settings;
+}

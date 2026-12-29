@@ -1,0 +1,147 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { test } from 'node:test';
+import type { TestContext } from 'node:test';
+import type { Failure, Login } from '../nas.js';
+import { FakeUgos } from '../testing/fake-ugos.js';
+import { until } from '../testing/until.js';
+import { UgreenNas } from './client.js';
+
+async function setup(t: TestContext, change: Partial<Login> = {}) {
+  const ugos = await FakeUgos.start();
+  const lines: string[] = [];
+  const write = (message: string): void => {
+    lines.push(message);
+  };
+  const login = { address: ugos.address, username: ugos.username, password: ugos.password, language: 'en', ...change } as const;
+  const nas = new UgreenNas(login, { debug: write, info: write, warn: write }, 10);
+  t.after(async () => {
+    nas.close();
+    await ugos.stop();
+  });
+  return { ugos, nas, lines, login };
+}
+
+const failsWith = (kind: Failure) => (error: unknown): boolean => {
+  assert.equal((error as { kind?: unknown }).kind, kind);
+  return true;
+};
+
+test('signs in and reads all values', async t => {
+  const { nas, ugos } = await setup(t);
+  const status = await nas.read();
+  assert.equal(status.model, 'DXP2800');
+  assert.equal(status.version, '1.22.1.0022');
+  assert.deepEqual(status.temperatures, [{ key: 'cpu', name: 'CPU', celsius: 45 }]);
+  assert.deepEqual(status.drives?.map(({ key, celsius, state }) => [key, celsius, state]), [['drive-1', 36, 'ok'], ['drive-2', 37, 'ok'], ['m2-1', 41, 'ok']]);
+  assert.deepEqual(status.volumes?.map(({ key, percent, state }) => [key, percent, state]), [['volume1', 47, 'ok'], ['volume2', 12.5, 'ok']]);
+  assert.equal(status.fanSpeed, 640);
+  assert.deepEqual(status.faults, []);
+  assert.deepEqual(status.notes, []);
+  assert.equal(ugos.logins, 1);
+});
+
+test('only reads, and never the SMART pages that wake up drives', async t => {
+  const { nas, ugos } = await setup(t);
+  await nas.read();
+  await nas.read();
+  assert.deepEqual(ugos.requests.filter(request => request.startsWith('POST')), ['POST /ugreen/v1/verify/check', 'POST /ugreen/v1/verify/login']);
+  assert.ok(!ugos.requests.some(request => /smart/i.test(request)));
+});
+
+test('keeps one live connection open, so that UGOS goes on measuring', async t => {
+  const { nas, ugos } = await setup(t);
+  await nas.read();
+  await nas.read();
+  assert.equal(ugos.liveConnections, 1);
+  await until(() => ugos.messages.length === 1, 'the plugin subscribes');
+  assert.deepEqual((JSON.parse(ugos.messages[0] ?? '') as { topics: string[] }).topics, ['cpu_usage', 'cpu_temp']);
+  ugos.send(1, Buffer.alloc(300, 'x'));
+  ugos.send(9, Buffer.from('ping'));
+  await until(() => ugos.controls.includes(10), 'the plugin answers a ping');
+  ugos.send(8);
+  await new Promise(resolve => setTimeout(resolve, 50));
+  await nas.read();
+  assert.equal(ugos.liveConnections, 2);
+});
+
+test('signs in again when the login has expired', async t => {
+  const { nas, ugos } = await setup(t);
+  await nas.read();
+  ugos.expire();
+  assert.equal((await nas.read()).model, 'DXP2800');
+  assert.equal(ugos.logins, 2);
+});
+
+test('a wrong password is tried only once', async t => {
+  const { nas, ugos } = await setup(t, { password: 'wrong' });
+  await assert.rejects(nas.read(), failsWith('refused'));
+  assert.equal(ugos.logins, 1);
+});
+
+test('explains an account with a second factor', async t => {
+  const { nas, ugos } = await setup(t);
+  ugos.twoFactor = true;
+  await assert.rejects(nas.read(), failsWith('two-factor'));
+});
+
+test('explains an account without administrator rights', async t => {
+  const { nas, ugos } = await setup(t);
+  ugos.forbidden = true;
+  await assert.rejects(nas.read(), failsWith('no-permission'));
+});
+
+test('a page that a firmware does not have does not stop the others', async t => {
+  const { nas, ugos } = await setup(t);
+  delete (ugos.pages as Record<string, unknown>)['/ugreen/v1/storage/pool/list'];
+  const status = await nas.read();
+  assert.equal(status.volumes, undefined);
+  assert.equal(status.drives?.length, 3);
+  assert.deepEqual(status.notes, ['The page "pools" could not be read: The NAS answered with code 1003.']);
+});
+
+test('follows the NAS to its other port, but not to another device', async t => {
+  const { nas, ugos, login } = await setup(t);
+  const gate = await FakeUgos.start();
+  t.after(() => gate.stop());
+  gate.redirect = ugos.address;
+  const quiet = { debug: () => undefined, info: () => undefined, warn: () => undefined };
+  const other = new UgreenNas({ ...login, address: gate.address }, quiet, 10);
+  t.after(() => other.close());
+  assert.equal((await other.read()).model, 'DXP2800');
+  gate.redirect = 'http://192.0.2.1:9999';
+  const lost = new UgreenNas({ ...login, address: gate.address }, quiet, 10);
+  await assert.rejects(lost.read(), failsWith('other-device'));
+  assert.equal((await nas.read()).model, 'DXP2800');
+});
+
+test('says when nothing answers, or something else', async t => {
+  const { ugos, login } = await setup(t);
+  const quiet = { debug: () => undefined, info: () => undefined, warn: () => undefined };
+  const web = createServer((_request, response) => response.end('<html>'));
+  await new Promise<void>(resolve => web.listen(0, '127.0.0.1', resolve));
+  t.after(() => web.close());
+  await assert.rejects(new UgreenNas({ ...login, address: `http://127.0.0.1:${(web.address() as AddressInfo).port}` }, quiet).read(), failsWith('other-device'));
+  await ugos.stop();
+  await assert.rejects(new UgreenNas(login, quiet).read(), failsWith('unreachable'));
+});
+
+test('stops at once when Homebridge stops', async t => {
+  const { nas } = await setup(t);
+  const reading = nas.read();
+  nas.close();
+  await assert.rejects(reading);
+});
+
+test('neither the password nor the token gets into the log or an error', async t => {
+  const { nas, ugos, lines } = await setup(t);
+  await nas.read();
+  ugos.expire();
+  await nas.read();
+  await ugos.stop();
+  const error = await nas.read().catch((problem: unknown) => problem);
+  const all = [...lines, String(error)].join('\n');
+  assert.ok(!all.includes(ugos.password));
+  assert.ok(!/token=|[0-9a-f]{8}-[0-9a-f]{4}/.test(all));
+});

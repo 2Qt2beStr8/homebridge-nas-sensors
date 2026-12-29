@@ -1,0 +1,407 @@
+<style>
+  #app { --line: color-mix(in srgb, currentColor 22%, transparent); --soft: color-mix(in srgb, currentColor 6%, transparent); font-size: 1rem; line-height: 1.45; }
+  #app h2 { font-size: 1.3rem; font-weight: 700; margin: 0 0 .35rem; }
+  #app h3 { font-size: 1rem; font-weight: 700; margin: 0; overflow-wrap: anywhere; }
+  #app p { margin: 0 0 .75rem; }
+  #app ol { margin: 0 0 .75rem; padding-left: 1.4rem; }
+  #app li { margin: 0 0 .35rem; }
+  #app .btn { min-height: 2.75rem; margin: 0; white-space: normal; overflow-wrap: anywhere; }
+  #app input, #app select { font-size: 16px; min-height: 2.75rem; }
+  .ns-card { border: 1px solid var(--line); border-radius: .75rem; padding: .9rem; margin: 0 0 .75rem; }
+  .ns-soft { background: var(--soft); }
+  .ns-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .ns-row.ns-end { margin-top: .75rem; }
+  .ns-grow { flex: 1 1 8rem; min-width: 0; }
+  .ns-field { margin: 0 0 1.1rem; }
+  .ns-field > label:not(.ns-check), .ns-label { display: block; font-weight: 600; margin: 0 0 .3rem; }
+  .ns-help { font-size: .9rem; margin: .3rem 0 0; overflow-wrap: anywhere; }
+  .ns-unit { min-width: 2.5rem; }
+  .ns-number { width: 7rem !important; flex: none; }
+  .ns-check { display: flex; gap: .6rem; align-items: center; min-height: 2.75rem; cursor: pointer; margin: 0; overflow-wrap: anywhere; }
+  .ns-check input { width: 1.35rem; height: 1.35rem; min-height: 0 !important; flex: none; margin: 0; }
+  .ns-check span { min-width: 0; }
+  .ns-field input.form-control, .ns-field select { width: 100%; }
+  .ns-note { border-left: 4px solid currentColor; padding: .5rem .75rem; margin: 0 0 1rem; background: var(--soft); overflow-wrap: anywhere; }
+  .ns-note:empty { display: none; }
+  .ns-report { width: 100%; height: 12rem; font: .8rem/1.4 ui-monospace, monospace; margin: 0 0 .5rem; }
+  #app details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 1.1rem; }
+  #app summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; padding: .7rem 0; }
+</style>
+
+<div id="app"><p role="status">Loading…</p></div>
+
+<script>
+(() => {
+  const PLATFORM = 'NasSensors';
+  const ISSUES = 'https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=';
+  const app = document.getElementById('app');
+
+  /** German if the web interface of Homebridge is shown in German, English for every other language. */
+  let german = false;
+  const tr = (english, deutsch) => german ? deutsch : english;
+
+  /** Settings of this plugin. */
+  let block = {};
+  let otherBlocks = [];
+  /** The message at the top of the list. */
+  let message = '';
+  let view = 'list';
+  /** The NAS that is being edited, and its place in the list. Undefined for a new one. */
+  let draft;
+  let draftIndex;
+  /** The name that was suggested, until it is changed. */
+  let suggestedName;
+  let problem = '';
+  let deleting;
+  /** What the NAS answered to the test. */
+  let found;
+  let failure;
+  /** Which request is running: test or report. */
+  let busy;
+  let report = '';
+
+  // ---- Small helpers ----
+
+  const element = (tag, options = {}, ...children) => {
+    const node = document.createElement(tag);
+    const { className, on = {}, ...attributes } = options;
+    if (className) node.className = className;
+    for (const [name, value] of Object.entries(attributes)) {
+      if (value === true) node.setAttribute(name, '');
+      else if (value !== undefined && value !== false) node.setAttribute(name, String(value));
+    }
+    for (const [name, listener] of Object.entries(on)) node.addEventListener(name, listener);
+    node.append(...children.flat().filter(child => child !== undefined && child !== null && child !== '' && child !== false));
+    return node;
+  };
+  const button = (text, onClick, kind = 'secondary', extra = {}) => element('button', { type: 'button', className: `btn btn-${kind}`, on: { click: onClick }, ...extra }, text);
+  const paragraph = (text, className) => element('p', { className }, text);
+  const link = (text, href) => element('a', { href, target: '_blank', rel: 'noopener' }, text);
+
+  const list = value => Array.isArray(value) ? value : [];
+  const asText = value => typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '';
+  const parse = value => {
+    const text = asText(value).replace(',', '.');
+    const number = Number(text);
+    return text !== '' && Number.isFinite(number) ? number : undefined;
+  };
+
+  /** A name that HomeKit accepts, see homeName in config.ts. */
+  const plain = name => name
+    .replace(/[^\p{L}\p{N}\p{Zs}’'&!._:;()/,-]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .slice(0, 64)
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  const freeName = name => {
+    const names = block.devices.filter((_device, index) => index !== draftIndex).map(device => device?.name);
+    let result = name;
+    for (let number = 2; names.includes(result); number += 1) result = `${name} ${number}`;
+    return result;
+  };
+
+  // ---- Settings ----
+
+  /** The own block is always the first one. Homebridge may hand it out without "platform". */
+  const readBlocks = async () => {
+    const blocks = await homebridge.getPluginConfig();
+    [block = {}, ...otherBlocks] = blocks;
+    block.platform = PLATFORM;
+    block.name ??= 'NAS Sensors';
+    block.devices = list(block.devices);
+  };
+  const writeBlocks = () => {
+    // The sensors get names in the language of this page.
+    block.language = german ? 'de' : 'en';
+    return homebridge.updatePluginConfig([block, ...otherBlocks]);
+  };
+
+  /** While a NAS is being edited, "Save" would leave the changes out. */
+  const allowSaving = allowed => {
+    try {
+      if (allowed) homebridge.enableSaveButton?.();
+      else homebridge.disableSaveButton?.();
+    } catch {
+      // Older versions of the Homebridge UI cannot do that.
+    }
+  };
+
+  // ---- Requests to the NAS ----
+
+  const failureText = ({ failure: kind, message: detail }) => ({
+    'settings': tr('Fill in the address, the user name and the password first. The address looks like 192.168.1.20.', 'Trage zuerst Adresse, Benutzername und Passwort ein. Die Adresse sieht aus wie 192.168.1.20.'),
+    'unreachable': tr('Nothing answers at this address. Is the NAS on, and is the address right?', 'Unter dieser Adresse antwortet nichts. Ist das NAS an, und stimmt die Adresse?'),
+    'other-device': tr('Something answers at this address, but it is not a UGREEN NAS with UGOS Pro. The normal port is 9999.', 'Unter dieser Adresse antwortet etwas, aber kein UGREEN NAS mit UGOS Pro. Der übliche Port ist 9999.'),
+    'refused': tr('The NAS refused the user name or password. After several wrong attempts, it locks you out for a while.', 'Das NAS hat Benutzername oder Passwort abgelehnt. Nach mehreren falschen Versuchen sperrt es dich eine Zeit lang aus.'),
+    'two-factor': tr('This account uses two-factor authentication. Create an account without it just for this plugin.', 'Dieses Konto nutzt die Zwei-Faktor-Anmeldung. Lege nur für das Plugin ein Konto ohne sie an.'),
+    'no-permission': tr('The login works, but this account may not read the values. It has to be an administrator.', 'Die Anmeldung klappt, aber dieses Konto darf die Werte nicht lesen. Es muss ein Administrator sein.'),
+  })[kind] ?? `${tr('That did not work', 'Das hat nicht geklappt')}: ${detail}`;
+
+  const askNas = async (path, kind) => {
+    if (busy) return undefined;
+    busy = kind;
+    failure = undefined;
+    problem = '';
+    render();
+    try {
+      const answer = await homebridge.request(path, { address: draft.address, username: draft.username, password: draft.password, language: german ? 'de' : 'en' });
+      if (!answer?.failure) return answer;
+      failure = failureText(answer);
+    } catch (error) {
+      failure = failureText({ message: error?.message ?? String(error) });
+    } finally {
+      busy = undefined;
+    }
+    return undefined;
+  };
+
+  const testNas = async () => {
+    const tested = draft;
+    found = undefined;
+    const answer = await askNas('/test', 'test');
+    if (draft !== tested) return;
+    found = answer;
+    if (found && draft.name === suggestedName) draft.name = suggestedName = freeName(plain(found.model) || 'NAS');
+    render();
+    document.getElementById('result')?.scrollIntoView({ block: 'nearest' });
+  };
+
+  const makeReport = async () => {
+    const tested = draft;
+    report = '';
+    const answer = await askNas('/report', 'report');
+    if (draft !== tested) return;
+    report = answer?.report ?? '';
+    render();
+  };
+
+  // ---- First page ----
+
+  const SHOW_AS = () => [
+    ['contact', tr('Normal (contact sensor)', 'Normal (Kontaktsensor)')],
+    ['leak', tr('Critical (leak sensor)', 'Kritisch (Wassersensor)')],
+  ];
+  const showText = device => (SHOW_AS().find(([kind]) => kind === device?.show) ?? SHOW_AS()[0])[1];
+
+  const removeDevice = async index => {
+    const [removed] = block.devices.splice(index, 1);
+    deleting = undefined;
+    await writeBlocks();
+    message = tr(`Deleted: ${removed?.name}. Tap Save at the bottom and restart Homebridge. To keep it, close this page without saving.`,
+      `Gelöscht: ${removed?.name}. Tippe unten auf Speichern und starte Homebridge neu. Zum Behalten schließt du die Seite, ohne zu speichern.`);
+    render();
+  };
+
+  const deviceCard = (device, index) => {
+    const name = asText(device?.name) || tr('Without a name', 'Ohne Namen');
+    return element('div', { className: 'ns-card' },
+      element('h3', {}, name),
+      paragraph(`UGREEN, ${asText(device?.address) || tr('no address', 'keine Adresse')}`),
+      element('div', { className: 'ns-help' }, `${tr('Message', 'Meldung')}: ${showText(device)}`),
+      element('div', { className: 'ns-row ns-end' },
+        deleting === index
+          ? [element('span', { className: 'ns-grow' }, tr('Delete it with its rooms and automations?', 'Mit Räumen und Automationen löschen?')),
+            button(tr('Yes, delete', 'Ja, löschen'), () => void removeDevice(index), 'danger'),
+            button(tr('No', 'Nein'), () => { deleting = undefined; render(); })]
+          : [button(tr('Edit', 'Bearbeiten'), () => edit(structuredClone(device ?? {}), index), 'secondary', { 'aria-label': `${tr('Edit', 'Bearbeiten')}: ${name}` }),
+            button(tr('Delete', 'Löschen'), () => { deleting = index; render(); }, 'danger', { 'aria-label': `${tr('Delete', 'Löschen')}: ${name}` })]));
+  };
+
+  const listPage = () => [
+    element('h2', {}, tr('Your NAS', 'Dein NAS')),
+    paragraph(tr('Temperatures, drives and used space appear in the Home app, together with a sensor that reports problems.', 'Temperaturen, Festplatten und belegter Speicher erscheinen in der Home-App, dazu ein Sensor, der Probleme meldet.')),
+    element('div', { className: 'ns-note', role: 'status' }, message),
+    ...block.devices.length === 0 ? [element('div', { className: 'ns-card ns-soft' }, tr('No NAS yet.', 'Noch kein NAS.'))] : block.devices.map(deviceCard),
+    element('div', { className: 'ns-field' },
+      button(tr('Add a NAS', 'NAS hinzufügen'), () => edit({ id: newId(), name: freeName('NAS'), address: '', username: '', password: '', show: 'contact', full: 90, offline: false, hide: [] }), 'primary'),
+      element('div', { className: 'ns-help' }, tr('This beta supports UGREEN NAS with UGOS Pro. Synology and QNAP will follow.', 'Diese Beta unterstützt NAS von UGREEN mit UGOS Pro. Synology und QNAP folgen.'))),
+    element('details', {},
+      element('summary', {}, tr('More settings', 'Weitere Einstellungen')),
+      element('label', { className: 'ns-check' },
+        element('input', { type: 'checkbox', checked: block.debug === true, on: { change: event => { block.debug = event.target.checked; void writeBlocks(); } } }),
+        element('span', {}, tr('Write more to the log (for troubleshooting)', 'Mehr ins Log schreiben (zur Fehlersuche)')))),
+  ];
+
+  // ---- Editor ----
+
+  const edit = (device, index) => {
+    draft = { ...device, hide: list(device.hide) };
+    draftIndex = index;
+    suggestedName = index === undefined ? device.name : undefined;
+    problem = '';
+    message = '';
+    deleting = undefined;
+    found = undefined;
+    failure = undefined;
+    report = '';
+    view = 'edit';
+    allowSaving(false);
+    render(true);
+  };
+  const leave = () => {
+    view = 'list';
+    draft = undefined;
+    allowSaving(true);
+    render(true);
+  };
+
+  /** Another address or account: what was found before does not count any more. */
+  const loginField = (key, label, type, help, extra = {}) => element('div', { className: 'ns-field' },
+    element('label', { for: key }, label),
+    element('input', { id: key, className: 'form-control', type, value: asText(draft[key]), autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', ...extra, on: { input: event => {
+      draft[key] = event.target.value;
+      if (found || failure) {
+        found = undefined;
+        failure = undefined;
+        render();
+      }
+    } } }),
+    help && element('div', { className: 'ns-help' }, help));
+
+  const accountHelp = () => element('details', { id: 'account' },
+    element('summary', {}, tr('Which account?', 'Welches Konto?')),
+    paragraph(tr('Create an account on the NAS just for this plugin:', 'Lege auf dem NAS ein eigenes Konto nur für das Plugin an:')),
+    element('ol', {},
+      element('li', {}, tr('Open the web interface of the NAS and there “Control Panel” > “User Management”.', 'Öffne die Weboberfläche des NAS und dort „Systemsteuerung“ > „Benutzerverwaltung“.')),
+      element('li', {}, tr('Create a local user, for example “homebridge”, with a long password that you use nowhere else.', 'Lege einen lokalen Benutzer an, zum Beispiel „homebridge“, mit einem langen Passwort, das du sonst nirgends benutzt.')),
+      element('li', {}, tr('Make it an administrator. UGOS only shows the values to administrators.', 'Mach ihn zum Administrator. UGOS zeigt die Werte nur Administratoren.')),
+      element('li', {}, tr('Leave two-factor authentication off for this account.', 'Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.'))),
+    paragraph(tr('The plugin only reads. The password is stored in the settings of Homebridge and is also part of its backups.', 'Das Plugin liest nur. Das Passwort steht in den Einstellungen von Homebridge und damit auch in deren Sicherungen.')));
+
+  const resultBox = () => {
+    if (busy === 'test') return element('div', { id: 'result', className: 'ns-help', role: 'status' }, tr('Asking the NAS. This takes a few seconds…', 'Das NAS wird gefragt. Das dauert ein paar Sekunden…'));
+    if (failure) return element('div', { id: 'result', className: 'ns-note', role: 'alert' }, `${tr('Error', 'Fehler')}: ${failure}`);
+    if (!found) return draftIndex === undefined ? undefined : element('div', { className: 'ns-help' }, tr('Test the connection to choose which values appear in the Home app.', 'Teste die Verbindung, um auszuwählen, welche Werte in der Home-App erscheinen.'));
+    const hide = new Set(draft.hide);
+    return element('div', { id: 'result', className: 'ns-card' },
+      element('h3', {}, `${tr('Connected', 'Verbunden')}: ${found.model}`),
+      element('div', { className: 'ns-help' }, `UGOS Pro ${found.version}`),
+      element('div', { className: 'ns-label ns-end', style: 'margin-top: .75rem' }, tr('Show in the Home app', 'In der Home-App zeigen')),
+      found.values.map(({ key, name, text }) => element('label', { className: 'ns-check' },
+        element('input', { type: 'checkbox', checked: !hide.has(key), on: { change: event => {
+          if (event.target.checked) hide.delete(key);
+          else hide.add(key);
+          draft.hide = [...hide];
+        } } }),
+        element('span', {}, `${name}: ${text}`))),
+      found.fan && element('div', { className: 'ns-help' }, `${found.fan}. ${tr('The Home app cannot show this value, but plugins such as Smart Sensors can use it.', 'Diesen Wert kann die Home-App nicht zeigen, aber Plugins wie Smart Sensors können ihn nutzen.')}`),
+      found.faults.length > 0 && element('div', { className: 'ns-help' }, `${tr('Right now', 'Gerade')}: ${found.faults.join(', ')}.`));
+  };
+
+  const copyReport = async event => {
+    const field = document.getElementById('report');
+    field.select();
+    try {
+      await navigator.clipboard.writeText(report);
+    } catch {
+      document.execCommand('copy');
+    }
+    event.target.textContent = tr('Copied', 'Kopiert');
+  };
+
+  const reportBox = () => element('details', { id: 'report-box' },
+    element('summary', {}, tr('Is a value missing or wrong?', 'Fehlt ein Wert oder ist er falsch?')),
+    paragraph(tr('Create a report with the answers of your NAS. Serial numbers, addresses and names of people are left out. Nothing is sent by itself.', 'Erstelle einen Bericht mit den Antworten deines NAS. Seriennummern, Adressen und Namen von Personen sind nicht dabei. Es wird nichts von selbst verschickt.')),
+    element('div', { className: 'ns-row' }, button(busy === 'report' ? tr('Please wait…', 'Bitte warten…') : tr('Create report', 'Bericht erstellen'), () => void makeReport(), 'secondary', { disabled: Boolean(busy) })),
+    report && [
+      element('div', { className: 'ns-field', style: 'margin-top: .75rem' },
+        element('label', { for: 'report' }, tr('Have a quick look before you share it', 'Sieh kurz drüber, bevor du ihn weitergibst')),
+        element('textarea', { id: 'report', className: 'form-control ns-report', readonly: true, spellcheck: 'false' }, report)),
+      element('div', { className: 'ns-row' }, button(tr('Copy', 'Kopieren'), event => void copyReport(event)), link(tr('Send it on GitHub', 'Auf GitHub schicken'), `${ISSUES}nas-report.yml`)),
+    ]);
+
+  /** The NAS as it is saved, or a text that says what is missing. */
+  const finish = () => {
+    const name = plain(asText(draft.name));
+    if (!asText(draft.address)) return tr('The address is missing.', 'Die Adresse fehlt.');
+    if (!asText(draft.username)) return tr('The user name is missing.', 'Der Benutzername fehlt.');
+    if (!draft.password) return tr('The password is missing.', 'Das Passwort fehlt.');
+    if (!name) return tr('The name is missing.', 'Der Name fehlt.');
+    if (block.devices.some((device, index) => index !== draftIndex && device?.name === name)) return tr('There is already a NAS with this name.', 'Es gibt schon ein NAS mit diesem Namen.');
+    const full = asText(draft.full) === '' ? 0 : parse(draft.full);
+    if (full === undefined || full < 0 || full > 100) return tr('Enter a percentage between 1 and 100, or leave the field empty.', 'Trage eine Prozentzahl zwischen 1 und 100 ein, oder lass das Feld leer.');
+    return {
+      ...draft, id: asText(draft.id) || newId(), name, address: asText(draft.address), username: asText(draft.username), show: draft.show === 'leak' ? 'leak' : 'contact', full, offline: draft.offline === true, hide: list(draft.hide),
+    };
+  };
+
+  const apply = async () => {
+    const result = finish();
+    if (typeof result === 'string') {
+      problem = result;
+      render();
+      document.getElementById('problem')?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (draftIndex === undefined) block.devices.push(result);
+    else block.devices[draftIndex] = result;
+    await writeBlocks();
+    message = tr(`Done: ${result.name}. Now tap Save at the bottom and restart Homebridge.`, `Übernommen: ${result.name}. Tippe jetzt unten auf Speichern und starte Homebridge neu.`);
+    leave();
+  };
+
+  const editPage = () => [
+    element('h2', {}, draftIndex === undefined ? tr('Add a NAS', 'NAS hinzufügen') : tr('Edit NAS', 'NAS bearbeiten')),
+    loginField('address', tr('Address of the UGREEN NAS', 'Adresse des UGREEN NAS'), 'text', tr('For example 192.168.1.20', 'Zum Beispiel 192.168.1.20'), { inputmode: 'url' }),
+    loginField('username', tr('User name', 'Benutzername'), 'text'),
+    loginField('password', tr('Password', 'Passwort'), 'password'),
+    accountHelp(),
+    element('div', { className: 'ns-field' }, button(tr('Test connection', 'Verbindung testen'), () => void testNas(), found ? 'secondary' : 'primary', { disabled: Boolean(busy) })),
+    resultBox(),
+    element('div', { className: 'ns-field', style: 'margin-top: 1.1rem' },
+      element('label', { for: 'name' }, tr('Name in the Home app', 'Name in der Home-App')),
+      element('input', { id: 'name', className: 'form-control', type: 'text', maxlength: 64, autocomplete: 'off', value: draft.name ?? '', on: { input: event => { draft.name = event.target.value; } } })),
+    element('div', { className: 'ns-field' },
+      element('label', { for: 'show' }, tr('Message when there is a problem', 'Meldung bei einem Problem')),
+      element('select', { id: 'show', className: 'form-control form-select', on: { change: event => { draft.show = event.target.value; } } },
+        ...SHOW_AS().map(([value, text]) => element('option', { value, selected: value === (draft.show ?? 'contact') }, text))),
+      element('div', { className: 'ns-help' }, tr('A critical message also gets through when the iPhone is silent. But Apple Home words it like a water leak and only names the room. So put the NAS into a room of its own, for example “NAS”.', 'Eine kritische Meldung kommt auch durch, wenn das iPhone stumm ist. Apple Home schreibt aber nur „Leck entdeckt“ und den Raum. Gib dem NAS deshalb einen eigenen Raum, zum Beispiel „NAS“.'))),
+    element('div', { className: 'ns-field' },
+      element('label', { for: 'full' }, tr('Report a volume that is full from', 'Volles Volume melden ab')),
+      element('div', { className: 'ns-row' },
+        element('input', { id: 'full', className: 'form-control ns-number', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: draft.full === undefined ? 90 : draft.full === 0 ? '' : draft.full, on: { input: event => { draft.full = event.target.value; } } }),
+        element('span', { className: 'ns-unit' }, '%')),
+      element('div', { className: 'ns-help' }, tr('Leave it empty if you do not want this message.', 'Leer lassen, wenn du diese Meldung nicht möchtest.'))),
+    element('div', { className: 'ns-field' },
+      element('label', { className: 'ns-check' },
+        element('input', { type: 'checkbox', id: 'offline', checked: draft.offline === true, on: { change: event => { draft.offline = event.target.checked; } } }),
+        element('span', {}, tr('Also report when the NAS does not answer for 10 minutes', 'Auch melden, wenn das NAS 10 Minuten nicht antwortet'))),
+      element('div', { className: 'ns-help' }, tr('Not possible if Homebridge itself runs on this NAS.', 'Geht nicht, wenn Homebridge selbst auf diesem NAS läuft.'))),
+    reportBox(),
+    element('div', { id: 'problem', className: 'ns-note', role: 'alert' }, problem),
+    element('div', { className: 'ns-row' }, button(tr('Apply', 'Übernehmen'), () => void apply().catch(error => { problem = `${tr('Error', 'Fehler')}: ${error?.message ?? error}`; render(); }), 'primary'), button(tr('Cancel', 'Abbrechen'), leave)),
+  ];
+
+  // ---- Page ----
+
+  const render = (top = false) => {
+    const { id, selectionStart } = document.activeElement ?? {};
+    const open = new Set([...app.querySelectorAll('details')].map((box, index) => box.open ? box.id || index : undefined));
+    app.replaceChildren(...(view === 'edit' ? editPage() : listPage()).filter(Boolean));
+    if (top) {
+      app.scrollIntoView({ block: 'start' });
+      return;
+    }
+    app.querySelectorAll('details').forEach((box, index) => { box.open = open.has(box.id || index); });
+    const active = id ? document.getElementById(id) : undefined;
+    active?.focus({ preventScroll: true });
+    if (typeof selectionStart === 'number') active?.setSelectionRange?.(selectionStart, selectionStart);
+  };
+
+  const start = async () => {
+    try {
+      german = String(await homebridge.i18nCurrentLang()).toLowerCase().startsWith('de');
+    } catch {
+      german = false;
+    }
+    document.documentElement.lang = german ? 'de' : 'en';
+    try {
+      await readBlocks();
+      render();
+    } catch (error) {
+      app.replaceChildren(element('div', { className: 'ns-note', role: 'alert' }, `${tr('Error', 'Fehler')}: ${error?.message || tr('The plugin settings could not be loaded.', 'Die Plugin-Einstellungen konnten nicht geladen werden.')}`));
+    }
+  };
+  homebridge.addEventListener('ready', () => void start());
+})();
+</script>
