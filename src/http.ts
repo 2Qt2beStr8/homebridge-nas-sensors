@@ -16,7 +16,7 @@ export interface Answer {
 export interface Ask {
   method?: 'GET' | 'POST';
   headers?: Record<string, string>;
-  /** Is sent as JSON. */
+  /** Is sent as JSON. A text is sent as it is: set its Content-Type in the headers, for example for a form. */
   body?: unknown;
   signal?: AbortSignal | undefined;
   timeoutMs?: number;
@@ -34,14 +34,19 @@ function reason(error: unknown): string {
 
 /** One request to the NAS. The error never contains the address with its token. */
 export function ask(url: URL, { method = 'GET', headers = {}, body, signal, timeoutMs = TIMEOUT_MS }: Ask = {}): Promise<Answer> {
-  const text = body === undefined ? undefined : JSON.stringify(body);
+  const text = body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body);
   const fail = (error: unknown): NasError => new NasError('unreachable', `The NAS does not answer (${reason(error)}).`);
   return new Promise((resolve, reject) => {
     const request = open(url, {
       method,
       signal,
       timeout: timeoutMs,
-      headers: { Accept: 'application/json', ...headers, ...(text === undefined ? {} : { 'Content-Type': 'application/json', 'Content-Length': String(Buffer.byteLength(text)) }) },
+      headers: {
+        Accept: 'application/json',
+        ...(typeof body === 'string' || text === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...headers,
+        ...(text === undefined ? {} : { 'Content-Length': String(Buffer.byteLength(text)) }),
+      },
     });
     request.on('response', response => {
       const chunks: Buffer[] = [];
