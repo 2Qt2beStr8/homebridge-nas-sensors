@@ -74,7 +74,7 @@ test('an unknown state is unknown and noted, never a problem', () => {
 
 test('a temperature is only taken if it is above 0 and below 150', () => {
   const status = toStatus({ disks: disks(['0:1', 'A', 'OK', '0'], ['0:2', 'A', 'OK', '150'], ['0:3', 'A', 'OK', '-3'], ['0:4', 'A', 'OK', ''], ['0:5', 'A', 'OK', 'hot'], ['0:6', 'A', 'OK', '1'], ['0:7', 'A', 'OK', '149']) }, 'en');
-  assert.deepEqual(status.drives?.map(({ celsius }) => celsius), [undefined, undefined, undefined, 30, undefined, 1, 149]);
+  assert.deepEqual(status.drives?.map(({ celsius }) => celsius), [undefined, undefined, undefined, undefined, undefined, 1, 149]);
   const system = toStatus({ system: doc(SYSTEM_XML.replace('<cpu_tempc>39</cpu_tempc>', '<cpu_tempc>0</cpu_tempc>').replace('<sys_tempc>38</sys_tempc>', '<sys_tempc>150</sys_tempc>')) }, 'en');
   assert.deepEqual(system.temperatures, []);
   const one = toStatus({ system: doc(SYSTEM_XML.replace('<cpu_tempc>39</cpu_tempc>', '<cpu_tempc>-1</cpu_tempc>')) }, 'en');
@@ -127,7 +127,6 @@ test('broken XML is an error, not a result', () => {
 test('toObject: the name of an element is the key, its text the value, repeated elements make a list', () => {
   assert.deepEqual(object('<QDocRoot><a>1</a><b><c>x</c><c>y</c></b><d><e><![CDATA[&amp;]]></e></d><f/></QDocRoot>'), { a: '1', b: { c: ['x', 'y'] }, d: { e: '&amp;' }, f: '' });
   assert.deepEqual(object('<QDocRoot><b><c>x</c></b></QDocRoot>'), { b: { c: 'x' } });
-  assert.deepEqual(object(DISKS_XML) as { Disk_Info: { entry: { HDNo: string }[] } }['Disk_Info'] === undefined ? [] : [], []);
 });
 
 test('toObject turns the sample answers into objects with lists for repeated elements', () => {
