@@ -1,35 +1,111 @@
-/** Small, dependency-free reader for the XML subset returned by QTS CGI endpoints. */
-export type XmlNode = { name: string; attributes: Record<string, string>; text: string; children: XmlNode[] };
-function decode(value: string): string {
-  return value.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&').replace(/&#(\d+);/g, (_m, n: string) => String.fromCodePoint(Number(n)));
+/** A small reader for the XML that QTS answers with: elements, attributes, CDATA and entities. */
+
+export interface XmlNode {
+  name: string;
+  attributes: Record<string, string>;
+  /** The trimmed text of the element. CDATA is taken as it is. */
+  text: string;
+  children: XmlNode[];
 }
-export function parseXml(source: string): XmlNode {
-  const root: XmlNode = { name: '#document', attributes: {}, text: '', children: [] };
-  const stack = [root];
-  const tokens = source.replace(/<!--[\s\S]*?-->/g, '').match(/<\?[\s\S]*?\?>|<![\s\S]*?>|<[^>]+>|[^<]+/g) ?? [];
-  for (const token of tokens) {
-    if (token.startsWith('<?') || token.startsWith('<!')) continue;
-    if (token.startsWith('</')) { if (stack.length > 1) stack.pop(); continue; }
-    if (token.startsWith('<')) {
-      const match = /^<([\w:.-]+)([\s\S]*?)\/?\s*>$/.exec(token);
-      if (!match) continue;
-      const name = match[1] ?? '';
-      const attributes: Record<string, string> = {};
-      const raw = match[2] ?? '';
-      for (const attr of raw.matchAll(/([\w:.-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)) attributes[attr[1] ?? ''] = decode(attr[3] ?? attr[4] ?? '');
-      const node: XmlNode = { name, attributes, text: '', children: [] };
-      stack[stack.length - 1]?.children.push(node);
-      if (!token.endsWith('/>')) stack.push(node);
-    } else {
-      const current = stack[stack.length - 1];
-      if (current) current.text += decode(token.trim());
+
+const ENTITIES = new Map([['lt', '<'], ['gt', '>'], ['amp', '&'], ['quot', '"'], ['apos', "'"]]);
+/** A start tag. Quotes may contain a ">". */
+const TAG = /<([^\s/>]+)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
+const ATTRIBUTE = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+function decode(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (whole, name: string) => {
+    if (!name.startsWith('#')) {
+      return ENTITIES.get(name) ?? whole;
     }
+    const code = /^#x/i.test(name) ? Number.parseInt(name.slice(2), 16) : Number.parseInt(name.slice(1), 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
+function after(source: string, from: number, end: string): number {
+  const at = source.indexOf(end, from);
+  if (at === -1) {
+    throw new Error('The XML ends too early.');
+  }
+  return at + end.length;
+}
+
+/** The result is a document node. Its children are the root elements. Throws an Error if the XML is broken. */
+export function parseXml(source: string): XmlNode {
+  const root: XmlNode = { name: '', attributes: {}, text: '', children: [] };
+  const stack = [root];
+  const current = (): XmlNode => stack[stack.length - 1] ?? root;
+  let at = 0;
+  while (at < source.length) {
+    if (source[at] !== '<') {
+      const next = source.indexOf('<', at);
+      const end = next === -1 ? source.length : next;
+      current().text += decode(source.slice(at, end));
+      at = end;
+    } else if (source.startsWith('<![CDATA[', at)) {
+      const end = source.indexOf(']]>', at);
+      if (end === -1) {
+        throw new Error('The XML ends too early.');
+      }
+      current().text += source.slice(at + 9, end);
+      at = end + 3;
+    } else if (source.startsWith('<!--', at)) {
+      at = after(source, at + 4, '-->');
+    } else if (source.startsWith('<?', at)) {
+      at = after(source, at + 2, '?>');
+    } else if (source.startsWith('<!', at)) {
+      at = after(source, at + 2, '>');
+    } else if (source.startsWith('</', at)) {
+      const end = after(source, at, '>');
+      if (stack.length < 2 || current().name !== source.slice(at + 2, end - 1).trim()) {
+        throw new Error('The XML has a closing tag without its opening tag.');
+      }
+      const done = stack.pop();
+      if (done) {
+        done.text = done.text.trim();
+      }
+      at = end;
+    } else {
+      TAG.lastIndex = at;
+      const match = TAG.exec(source);
+      if (!match) {
+        throw new Error('The XML has a broken tag.');
+      }
+      const [, name = '', rawAttributes = '', closed = ''] = match;
+      const node: XmlNode = { name, attributes: {}, text: '', children: [] };
+      for (const found of rawAttributes.matchAll(ATTRIBUTE)) {
+        node.attributes[found[1] ?? ''] = decode(found[2] ?? found[3] ?? '');
+      }
+      current().children.push(node);
+      if (closed === '') {
+        stack.push(node);
+      }
+      at = TAG.lastIndex;
+    }
+  }
+  if (stack.length !== 1) {
+    throw new Error('The XML has an element that is not closed.');
   }
   return root;
 }
-export function descendants(node: XmlNode, name: string): XmlNode[] {
-  return node.children.flatMap(child => [ ...(child.name === name ? [child] : []), ...descendants(child, name) ]);
+
+/** The first element along this path of names. */
+export function find(node: XmlNode | undefined, ...names: string[]): XmlNode | undefined {
+  let current = node;
+  for (const name of names) {
+    current = current?.children.find(child => child.name === name);
+  }
+  return current;
 }
-export function value(node: XmlNode, name: string): string | undefined {
-  return descendants(node, name)[0]?.text || undefined;
+
+/** All children with this name. */
+export function all(node: XmlNode | undefined, name: string): XmlNode[] {
+  return node?.children.filter(child => child.name === name) ?? [];
+}
+
+/** The text of the element along this path. Undefined if it is missing or empty. */
+export function value(node: XmlNode | undefined, ...names: string[]): string | undefined {
+  const text = find(node, ...names)?.text;
+  return text === undefined || text === '' ? undefined : text;
 }
