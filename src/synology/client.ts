@@ -33,7 +33,7 @@ export class SynologyNas implements Nas {
     try { parsed = record(JSON.parse(answer.body)); } catch { throw new NasError('other-device', 'The address does not appear to be a Synology NAS.'); }
     const data = record(parsed['data']);
     const sid = text(data['sid']);
-    if (parsed['success'] === true && sid) { this.sid = sid; this.retried = false; this.log.debug('Synology login accepted.'); return; }
+    if (parsed['success'] === true && sid) { this.sid = sid; this.log.debug('Synology login accepted.'); return; }
     const code = number(record(parsed['error'])['code']);
     if (code === 400 || code === 401) throw new NasError('refused', 'Synology refused the user name or password.');
     if (code === 403 || code === 408) throw new NasError('two-factor', 'Synology requires an additional authentication step.');
@@ -56,6 +56,7 @@ export class SynologyNas implements Nas {
     throw new NasError('failed', `Synology API request failed (code ${code ?? 'unknown'}).`);
   }
   private async pages(): Promise<{ pages: Partial<Record<Page, unknown>>; notes: string[] }> {
+    this.retried = false;
     const pages: Partial<Record<Page, unknown>> = {}; const notes: string[] = [];
     // Core system information identifies the device and authenticates the session.
     pages.info = await this.get('info');
