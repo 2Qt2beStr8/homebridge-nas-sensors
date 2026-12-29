@@ -173,6 +173,9 @@ export class FakeUgos {
           this.messages.push(content.toString());
         } else {
           this.controls.push(opcode);
+          if (opcode === 9) {
+            this.send(10, content);
+          }
         }
         waiting = Buffer.from(waiting.subarray(start + length));
       }

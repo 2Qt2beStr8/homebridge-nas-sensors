@@ -120,6 +120,7 @@ try {
   await until(async () => (await sensors())['Problem'] === 1, 'the problem sensor turns on', 150);
   check((await sensors())['CPU'] === 58, 'the values follow the NAS');
   check(output.includes('Problem: Hard drive 2: warning.'), 'the log says what is wrong');
+  check(ugos.liveConnections === 1 && ugos.logins === 1, 'the live connection and the login last');
   const duration = await stop();
   check(duration < 12_000, `Homebridge stops in time (${duration} ms)`);
 

@@ -54,12 +54,12 @@ test('a NAS appears with all its values', async t => {
 test('the values follow the NAS', async t => {
   const { homebridge, nas, start, pass } = setup(t);
   await start();
-  nas.status.temperatures = [{ key: 'cpu', name: 'CPU', celsius: 51.26 }];
+  nas.status.temperatures = [{ key: 'cpu', name: 'CPU', celsius: 51.46 }];
   nas.status.fanSpeed = 900;
   await pass(READ_MS);
-  assert.equal(homebridge.value('CPU', 'Current Temperature'), 51.3);
+  assert.equal(homebridge.value('CPU', 'Current Temperature'), 51.5);
   assert.equal(homebridge.value('Problem', 'Fan speed'), 900);
-  assert.equal(await homebridge.ask('CPU', 'Current Temperature'), 51.3);
+  assert.equal(await homebridge.ask('CPU', 'Current Temperature'), 51.5);
 });
 
 test('other plugins see used space under its right name', async t => {
