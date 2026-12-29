@@ -1,23 +1,179 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
-import type { Failure } from '../nas.js';
+import type { TestContext } from 'node:test';
+import type { Failure, Login } from '../nas.js';
 import { FakeDsm } from '../testing/fake-dsm.js';
 import { SynologyNas } from './client.js';
 
-const failsWith = (kind: Failure) => (error: unknown): boolean => { assert.equal((error as { kind?: unknown }).kind, kind); return true; };
-test('logs in once and reads Synology status', async t => {
-  const dsm = await FakeDsm.start(); const log = { debug: () => undefined, info: () => undefined, warn: () => undefined };
-  const nas = new SynologyNas({ address: dsm.address, username: dsm.username, password: dsm.password, language: 'en' }, log);
-  t.after(async () => { nas.close(); await dsm.stop(); });
+async function setup(t: TestContext, change: Partial<Login> = {}) {
+  const dsm = await FakeDsm.start();
+  const lines: string[] = [];
+  const write = (message: string): void => {
+    lines.push(message);
+  };
+  const login = { address: dsm.address, username: dsm.username, password: dsm.password, language: 'en', ...change } as const;
+  const nas = new SynologyNas(login, { debug: write, info: write, warn: write });
+  t.after(async () => {
+    nas.close();
+    await dsm.stop();
+  });
+  return { dsm, nas, lines, login };
+}
+
+const failsWith = (kind: Failure) => (error: unknown): boolean => {
+  assert.equal((error as { kind?: unknown }).kind, kind);
+  return true;
+};
+
+test('signs in once and reads all values', async t => {
+  const { nas, dsm } = await setup(t);
   const status = await nas.read();
-  assert.equal(status.model, 'DS923+'); assert.equal(status.drives?.[0]?.celsius, 32); assert.equal(dsm.logins, 1);
+  assert.equal(status.model, 'DS918+');
+  assert.equal(status.version, 'DSM 7.0-41222');
+  assert.equal(status.serial, '1920PDN001501');
+  assert.deepEqual(status.temperatures, [{ key: 'nas', name: 'NAS', celsius: 40 }]);
+  assert.deepEqual(status.drives?.map(({ key, celsius, state }) => [key, celsius, state]), [['drive-1', 39, 'ok'], ['drive-2', 40, 'ok'], ['drive-3', 40, 'ok'], ['drive-4', 41, 'ok']]);
+  assert.deepEqual(status.volumes?.map(({ key, percent, state }) => [key, percent, state]), [['volume1', 69.6, 'ok']]);
+  assert.equal(status.fanSpeed, undefined);
+  assert.deepEqual(status.faults, []);
+  assert.deepEqual(status.notes, []);
+  await nas.read();
+  assert.equal(dsm.logins, 1);
 });
-test('does not retry a wrong password', async t => {
-  const dsm = await FakeDsm.start(); const nas = new SynologyNas({ address: dsm.address, username: dsm.username, password: 'wrong', language: 'en' }, { debug: () => undefined, info: () => undefined, warn: () => undefined });
-  t.after(async () => { nas.close(); await dsm.stop(); });
-  await assert.rejects(nas.read(), failsWith('refused')); assert.equal(dsm.logins, 1);
+
+test('only reads: login, system information and the storage list', async t => {
+  const { nas, dsm } = await setup(t);
+  await nas.read();
+  assert.deepEqual(dsm.calls, ['SYNO.API.Auth.login', 'SYNO.DSM.Info.getinfo', 'SYNO.Storage.CGI.Storage.load_info']);
+  assert.ok(!dsm.calls.some(call => /smart|test/i.test(call)));
 });
-test('can be closed', async t => {
-  const dsm = await FakeDsm.start(); const nas = new SynologyNas({ address: dsm.address, username: dsm.username, password: dsm.password, language: 'en' }, { debug: () => undefined, info: () => undefined, warn: () => undefined });
-  t.after(() => dsm.stop()); nas.close(); await assert.rejects(nas.read());
+
+test('sends the password and the session only in the body of a POST', async t => {
+  const { nas, dsm } = await setup(t);
+  await nas.read();
+  assert.ok(dsm.requests.every(request => request === 'POST /webapi/entry.cgi'));
+  assert.ok(dsm.urls.every(url => !url.includes('passwd') && !url.includes('_sid') && !url.includes('account')));
+  assert.ok(!dsm.urls.join('').includes(encodeURIComponent(dsm.password)));
+});
+
+test('gets the names in the language of the settings page', async t => {
+  const { nas } = await setup(t, { language: 'de' });
+  assert.deepEqual((await nas.read()).drives?.map(({ name }) => name).slice(0, 2), ['Festplatte 1', 'Festplatte 2']);
+});
+
+test('signs in again when the login has expired, but only once', async t => {
+  const { nas, dsm } = await setup(t);
+  await nas.read();
+  dsm.expire();
+  assert.equal((await nas.read()).model, 'DS918+');
+  assert.equal(dsm.logins, 2);
+  dsm.rejectSessions = true;
+  await assert.rejects(nas.read(), failsWith('no-permission'));
+  assert.equal(dsm.logins, 3);
+});
+
+test('a wrong password is tried only once', async t => {
+  const { nas, dsm } = await setup(t, { password: 'wrong' });
+  await assert.rejects(nas.read(), failsWith('refused'));
+  assert.equal(dsm.logins, 1);
+  await assert.rejects(nas.read(), failsWith('refused'));
+  assert.equal(dsm.logins, 2);
+});
+
+const CODES: [number, Failure][] = [
+  [400, 'refused'], [401, 'refused'], [407, 'refused'], [408, 'refused'], [409, 'refused'], [410, 'refused'], [411, 'refused'],
+  [403, 'two-factor'], [404, 'two-factor'], [406, 'two-factor'],
+  [402, 'no-permission'], [105, 'no-permission'],
+  [106, 'failed'], [107, 'failed'], [119, 'failed'], [999, 'failed'],
+];
+for (const [code, kind] of CODES) {
+  test(`a login error ${code} is ${kind}`, async t => {
+    const { nas, dsm } = await setup(t);
+    dsm.loginError = code;
+    await assert.rejects(nas.read(), failsWith(kind));
+    assert.equal(dsm.logins, 1);
+  });
+}
+
+test('explains an account with a second factor', async t => {
+  const { nas, dsm } = await setup(t);
+  dsm.twoFactor = true;
+  await assert.rejects(nas.read(), failsWith('two-factor'));
+  assert.equal(dsm.logins, 1);
+});
+
+test('explains an account that may not read the values', async t => {
+  const { nas, dsm } = await setup(t);
+  dsm.forbidden = true;
+  await assert.rejects(nas.read(), failsWith('no-permission'));
+});
+
+test('a page that cannot be read does not stop the others', async t => {
+  const { nas, dsm } = await setup(t);
+  dsm.breakStorage = true;
+  const status = await nas.read();
+  assert.equal(status.model, 'DS918+');
+  assert.equal(status.drives, undefined);
+  assert.equal(status.volumes, undefined);
+  assert.deepEqual(status.notes, ['The page "storage" could not be read: Synology answered with code 103.']);
+});
+
+test('answers that make no sense do not break anything', async t => {
+  const { nas, dsm } = await setup(t);
+  dsm.nonsense = true;
+  const status = await nas.read();
+  assert.equal(status.model, 'Synology');
+  assert.equal(status.drives, undefined);
+  assert.equal(status.volumes, undefined);
+  assert.deepEqual(status.temperatures, []);
+});
+
+test('says when something else answers', async t => {
+  const { nas, dsm } = await setup(t);
+  dsm.webPage = true;
+  await assert.rejects(nas.read(), failsWith('other-device'));
+  const quiet = { debug: () => undefined, info: () => undefined, warn: () => undefined };
+  const web = createServer((_request, response) => response.end('<html>'));
+  await new Promise<void>(resolve => web.listen(0, '127.0.0.1', resolve));
+  t.after(() => web.close());
+  const other = new SynologyNas({ address: `http://127.0.0.1:${(web.address() as AddressInfo).port}`, username: 'a', password: 'b', language: 'en' }, quiet);
+  await assert.rejects(other.read(), failsWith('other-device'));
+});
+
+test('says when nothing answers', async t => {
+  const { dsm, login } = await setup(t);
+  await dsm.stop();
+  const quiet = { debug: () => undefined, info: () => undefined, warn: () => undefined };
+  await assert.rejects(new SynologyNas(login, quiet).read(), failsWith('unreachable'));
+});
+
+test('stops at once when Homebridge stops', async t => {
+  const { nas } = await setup(t);
+  const reading = nas.read();
+  nas.close();
+  await assert.rejects(reading);
+});
+
+test('raw gives the answers as they are', async t => {
+  const { nas } = await setup(t);
+  const raw = await nas.raw();
+  assert.deepEqual(Object.keys(raw), ['info', 'storage', 'notes']);
+});
+
+test('neither the password nor the session gets into the log or an error', async t => {
+  const { nas, dsm, lines } = await setup(t);
+  await nas.read();
+  dsm.expire();
+  await nas.read();
+  await dsm.stop();
+  const error = await nas.read().catch((problem: unknown) => problem);
+  const wrong = await setup(t, { password: 'wrong password' });
+  const refused = await wrong.nas.read().catch((problem: unknown) => problem);
+  const all = [...lines, ...wrong.lines, String(error), String(refused)].join('\n');
+  assert.ok(!all.includes(dsm.password));
+  assert.ok(!all.includes('wrong password'));
+  assert.ok(dsm.issued.length > 0);
+  assert.ok(dsm.issued.every(sid => !all.includes(sid)));
 });

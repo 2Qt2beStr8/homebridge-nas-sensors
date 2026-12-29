@@ -1,72 +1,136 @@
+import { number, record, text } from '../data.js';
 import { ask } from '../http.js';
 import type { Answer } from '../http.js';
-import { record, text } from '../data.js';
 import { NasError } from '../nas.js';
 import type { Log, Login, Nas, Status } from '../nas.js';
 import { toStatus } from './model.js';
+import type { Pages } from './model.js';
 
-const API = '/webapi/entry.cgi';
-const APIS = {
-  info: ['SYNO.Core.System', '1', 'get'],
-  disks: ['SYNO.Storage.CGI.Storage', '1', 'load_info'],
-  volumes: ['SYNO.Storage.CGI.Storage', '1', 'get'],
+const ENTRY = '/webapi/entry.cgi';
+/** The pages that the web interface of DSM reads. Nothing here starts a test. */
+const PAGES = {
+  info: ['SYNO.DSM.Info', 'getinfo'],
+  storage: ['SYNO.Storage.CGI.Storage', 'load_info'],
 } as const;
-type Page = keyof typeof APIS;
+type Page = keyof typeof PAGES;
+
+const REFUSED = [400, 401, 407, 408, 409, 410, 411];
+const TWO_FACTOR = [403, 404, 406];
+const NO_PERMISSION = [402, 105];
+const EXPIRED = [106, 107, 119];
+
+interface Reply {
+  success: boolean;
+  data: unknown;
+  code: number | undefined;
+}
+
+const notSynology = (): NasError => new NasError('other-device', 'At this address, there is no Synology NAS with DSM.');
+
+/** Every answer of DSM is a JSON object with "success". */
+function reply(answer: Answer): Reply {
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = record(JSON.parse(answer.body));
+  } catch {
+    throw notSynology();
+  }
+  const success = parsed['success'];
+  if (typeof success !== 'boolean') {
+    throw notSynology();
+  }
+  return { success, data: parsed['data'], code: number(record(parsed['error'])['code']) };
+}
+
+const failed = (code: number | undefined): NasError => new NasError('failed', `Synology answered with code ${code === undefined ? 'unknown' : String(code)}.`);
+
 export class SynologyNas implements Nas {
   private readonly stop = new AbortController();
   private sid: string | undefined;
-  private origin: string;
-  private retried = false;
-  private cached: Partial<Record<Page, unknown>> = {};
-  constructor(private readonly login: Login, private readonly log: Log) { this.origin = login.address; }
-  close(): void { this.stop.abort(); this.sid = undefined; }
-  async read(): Promise<Status> { const { pages, notes } = await this.pages(); return toStatus(pages, this.login.language, notes); }
-  async raw(): Promise<Record<string, unknown>> { const { pages, notes } = await this.pages(); return { ...pages, notes }; }
-  private async request(params: URLSearchParams, method: 'GET' | 'POST' = 'GET'): Promise<Answer> {
-    const url = new URL(API, this.origin); url.search = params.toString();
-    return ask(url, { method, signal: this.stop.signal, headers: { Accept: 'application/json' } });
+
+  constructor(private readonly login: Login, private readonly log: Log) {}
+
+  async read(): Promise<Status> {
+    const { pages, notes } = await this.pages();
+    return toStatus(pages, this.login.language, notes);
   }
-  private async signIn(): Promise<void> {
-    const p = new URLSearchParams({ api: 'SYNO.API.Auth', version: '6', method: 'login', account: this.login.username, passwd: this.login.password, session: 'NAS Sensors', format: 'sid' });
-    const answer = await this.request(p);
-    let parsed: Record<string, unknown>;
-    try { parsed = record(JSON.parse(answer.body)); } catch { throw new NasError('other-device', 'The address does not appear to be a Synology NAS.'); }
-    const data = record(parsed['data']);
-    const sid = text(data['sid']);
-    if (parsed['success'] === true && sid) { this.sid = sid; this.log.debug('Synology login accepted.'); return; }
-    const code = number(record(parsed['error'])['code']);
-    if (code === 400 || code === 401) throw new NasError('refused', 'Synology refused the user name or password.');
-    if (code === 403 || code === 408) throw new NasError('two-factor', 'Synology requires an additional authentication step.');
-    if (code === 105) throw new NasError('no-permission', 'This account may not read NAS status.');
-    throw new NasError('failed', 'Synology login failed.');
+
+  async raw(): Promise<Record<string, unknown>> {
+    const { pages, notes } = await this.pages();
+    return { ...pages, notes };
   }
-  private async get(page: Page): Promise<unknown> {
-    if (!this.sid) await this.signIn();
-    const [api, version, method] = APIS[page];
-    const p = new URLSearchParams({ api, version, method, _sid: this.sid ?? '' });
-    const answer = await this.request(p);
-    let parsed: Record<string, unknown>;
-    try { parsed = record(JSON.parse(answer.body)); } catch { throw new NasError('other-device', 'The address does not appear to be a Synology NAS.'); }
-    if (parsed['success'] === true) return parsed['data'];
-    const code = number(record(parsed['error'])['code']);
-    if ([105, 106, 107].includes(code ?? -1) && !this.retried) {
-      this.retried = true; this.sid = undefined; await this.signIn(); return this.get(page);
-    }
-    if ([105, 106, 107].includes(code ?? -1)) throw new NasError('no-permission', 'Synology does not allow this account to read status.');
-    throw new NasError('failed', `Synology API request failed (code ${code ?? 'unknown'}).`);
+
+  close(): void {
+    this.stop.abort();
   }
-  private async pages(): Promise<{ pages: Partial<Record<Page, unknown>>; notes: string[] }> {
-    this.retried = false;
-    const pages: Partial<Record<Page, unknown>> = {}; const notes: string[] = [];
-    // Core system information identifies the device and authenticates the session.
-    pages.info = await this.get('info');
-    for (const page of ['disks', 'volumes'] as const) {
-      try { pages[page] = await this.get(page); }
-      catch (error) {
-        if (error instanceof NasError && error.kind === 'failed') notes.push(`The page "${page}" could not be read: ${error.message}`);
-        else throw error;
+
+  private async pages(): Promise<{ pages: Pages; notes: string[] }> {
+    // Without this page, it is not a Synology NAS that we may read.
+    const pages: Pages = { info: await this.get('info') };
+    const notes: string[] = [];
+    try {
+      pages.storage = await this.get('storage');
+    } catch (error) {
+      if (!(error instanceof NasError) || (error.kind !== 'failed' && error.kind !== 'no-permission')) {
+        throw error;
       }
+      notes.push(`The page "storage" could not be read: ${error.message}`);
     }
     return { pages, notes };
+  }
+
+  /** Everything is sent in the body. Only the name of the call is in the address. */
+  private async call(api: string, version: string, method: string, extra: Record<string, string>): Promise<Reply> {
+    const url = new URL(ENTRY, this.login.address);
+    url.search = new URLSearchParams({ api, version, method }).toString();
+    const body = new URLSearchParams({ api, version, method, ...extra }).toString();
+    const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+    return reply(await ask(url, { method: 'POST', headers, body, signal: this.stop.signal }));
+  }
+
+  private async get(page: Page): Promise<unknown> {
+    const fresh = this.sid === undefined;
+    if (fresh) {
+      await this.signIn();
+    }
+    const [api, method] = PAGES[page];
+    const result = await this.call(api, '1', method, { _sid: this.sid ?? '' });
+    if (result.success) {
+      return result.data;
+    }
+    if (result.code !== undefined && EXPIRED.includes(result.code)) {
+      this.sid = undefined;
+      if (fresh) {
+        throw new NasError('no-permission', 'The NAS accepted the login, but does not let this account read the values.');
+      }
+      this.log.debug('The login has expired. Signing in once more.');
+      return this.get(page);
+    }
+    if (result.code !== undefined && NO_PERMISSION.includes(result.code)) {
+      throw new NasError('no-permission', 'This account may not read the values of the NAS. It has to be an administrator.');
+    }
+    throw failed(result.code);
+  }
+
+  private async signIn(): Promise<void> {
+    const { username, password } = this.login;
+    const result = await this.call('SYNO.API.Auth', '6', 'login', { account: username, passwd: password, format: 'sid' });
+    const sid = text(record(result.data)['sid']);
+    if (result.success && sid) {
+      this.sid = sid;
+      this.log.debug('The NAS accepted the login.');
+      return;
+    }
+    const { code } = result;
+    if (code !== undefined && REFUSED.includes(code)) {
+      throw new NasError('refused', `The NAS refused the user name or password (code ${String(code)}).`);
+    }
+    if (code !== undefined && TWO_FACTOR.includes(code)) {
+      throw new NasError('two-factor', 'This account uses two-factor authentication. Create an account without it for the plugin.');
+    }
+    if (code !== undefined && NO_PERMISSION.includes(code)) {
+      throw new NasError('no-permission', 'This account may not log in to read the values of the NAS.');
+    }
+    throw failed(code);
   }
 }
