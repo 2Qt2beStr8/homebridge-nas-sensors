@@ -7,10 +7,10 @@ import { toStatus } from './model.js';
 import type { Pages } from './model.js';
 
 const ENTRY = '/webapi/entry.cgi';
-/** The pages that the web interface of DSM reads. Nothing here starts a test. */
+/** The pages that the web interface of DSM reads, with the version of each API. Nothing here starts a test. */
 const PAGES = {
-  info: ['SYNO.DSM.Info', 'getinfo'],
-  storage: ['SYNO.Storage.CGI.Storage', 'load_info'],
+  info: ['SYNO.DSM.Info', '2', 'getinfo'],
+  storage: ['SYNO.Storage.CGI.Storage', '1', 'load_info'],
 } as const;
 type Page = keyof typeof PAGES;
 
@@ -18,6 +18,8 @@ const REFUSED = [400, 401, 407, 408, 409, 410, 411];
 const TWO_FACTOR = [403, 404, 406];
 const NO_PERMISSION = [402, 105];
 const EXPIRED = [106, 107, 119];
+/** Codes of the login that say "something is wrong with the NAS", not "the NAS says no". */
+const FAILED = [102, 103, 104, 109, 118];
 
 interface Reply {
   success: boolean;
@@ -93,8 +95,8 @@ export class SynologyNas implements Nas {
     if (fresh) {
       await this.signIn();
     }
-    const [api, method] = PAGES[page];
-    const result = await this.call(api, '1', method, { _sid: this.sid ?? '' });
+    const [api, version, method] = PAGES[page];
+    const result = await this.call(api, version, method, { _sid: this.sid ?? '' });
     if (result.success) {
       return result.data;
     }
@@ -131,6 +133,10 @@ export class SynologyNas implements Nas {
     if (code !== undefined && NO_PERMISSION.includes(code)) {
       throw new NasError('no-permission', 'This account may not log in to read the values of the NAS.');
     }
-    throw failed(code);
+    if (code === undefined || FAILED.includes(code)) {
+      throw failed(code);
+    }
+    // An unknown code is probably a refusal. Trying again every minute could lock the account.
+    throw new NasError('refused', `The NAS refused the login with an unknown code (${String(code)}).`);
   }
 }

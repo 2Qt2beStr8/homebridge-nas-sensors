@@ -50,6 +50,28 @@ test('only reads: login, system information and the storage list', async t => {
   assert.ok(!dsm.calls.some(call => /smart|test/i.test(call)));
 });
 
+test('asks for version 6 of the login, version 2 of the system information and version 1 of the storage list', async t => {
+  const { nas, dsm } = await setup(t);
+  await nas.read();
+  assert.deepEqual(dsm.versions, ['SYNO.API.Auth@6', 'SYNO.DSM.Info@2', 'SYNO.Storage.CGI.Storage@1']);
+});
+
+test('the fake DSM turns down a wrong version with code 104', async t => {
+  const { dsm } = await setup(t);
+  const post = async (fields: Record<string, string>) => {
+    const response = await fetch(`${dsm.address}/webapi/entry.cgi`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(fields) });
+    return await response.json() as { success: boolean; error?: { code: number }; data?: { sid?: string } };
+  };
+  const auth = { api: 'SYNO.API.Auth', method: 'login', account: dsm.username, passwd: dsm.password, format: 'sid' };
+  assert.equal((await post({ ...auth, version: '5' })).error?.code, 104);
+  const sid = (await post({ ...auth, version: '6' })).data?.sid ?? '';
+  assert.notEqual(sid, '');
+  assert.equal((await post({ api: 'SYNO.DSM.Info', version: '1', method: 'getinfo', _sid: sid })).error?.code, 104);
+  assert.equal((await post({ api: 'SYNO.DSM.Info', version: '2', method: 'getinfo', _sid: sid })).success, true);
+  assert.equal((await post({ api: 'SYNO.Storage.CGI.Storage', version: '2', method: 'load_info', _sid: sid })).error?.code, 104);
+  assert.equal((await post({ api: 'SYNO.Storage.CGI.Storage', version: '1', method: 'load_info', _sid: sid })).success, true);
+});
+
 test('sends the password and the session only in the body of a POST', async t => {
   const { nas, dsm } = await setup(t);
   await nas.read();
@@ -86,7 +108,8 @@ const CODES: [number, Failure][] = [
   [400, 'refused'], [401, 'refused'], [407, 'refused'], [408, 'refused'], [409, 'refused'], [410, 'refused'], [411, 'refused'],
   [403, 'two-factor'], [404, 'two-factor'], [406, 'two-factor'],
   [402, 'no-permission'], [105, 'no-permission'],
-  [106, 'failed'], [107, 'failed'], [119, 'failed'], [999, 'failed'],
+  [102, 'failed'], [103, 'failed'], [104, 'failed'], [109, 'failed'], [118, 'failed'],
+  [106, 'refused'], [107, 'refused'], [119, 'refused'], [999, 'refused'],
 ];
 for (const [code, kind] of CODES) {
   test(`a login error ${code} is ${kind}`, async t => {
@@ -96,6 +119,16 @@ for (const [code, kind] of CODES) {
     assert.equal(dsm.logins, 1);
   });
 }
+
+test('an unknown login code is refused and named in the text, so that nobody tries again every minute', async t => {
+  const { nas, dsm } = await setup(t);
+  dsm.loginError = 999;
+  await assert.rejects(nas.read(), (error: unknown) => {
+    assert.equal((error as { kind?: unknown }).kind, 'refused');
+    assert.match((error as Error).message, /999/);
+    return true;
+  });
+});
 
 test('explains an account with a second factor', async t => {
   const { nas, dsm } = await setup(t);

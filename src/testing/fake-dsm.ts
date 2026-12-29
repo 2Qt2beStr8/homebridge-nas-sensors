@@ -59,6 +59,9 @@ export const STORAGE = {
   }],
 };
 
+/** The version of each API that this DSM knows: SYNO.DSM.Info has only version 2 (py-synologydsm-api, tests/api_data/dsm_7). */
+const VERSIONS = new Map([['SYNO.API.Auth', '6'], ['SYNO.DSM.Info', '2'], ['SYNO.Storage.CGI.Storage', '1']]);
+
 /** A DSM that answers like the real one: form bodies, JSON with "success", numbered errors. */
 export class FakeDsm {
   readonly username = 'homebridge';
@@ -69,6 +72,8 @@ export class FakeDsm {
   readonly urls: string[] = [];
   /** The API and method of every request. */
   readonly calls: string[] = [];
+  /** The API and version of every request. */
+  readonly versions: string[] = [];
   /** Every session ID that has been handed out. */
   readonly issued: string[] = [];
   logins = 0;
@@ -96,6 +101,7 @@ export class FakeDsm {
         this.requests.push(`${request.method ?? ''} ${new URL(request.url ?? '/', this.address).pathname}`);
         this.urls.push(request.url ?? '');
         this.calls.push(`${form.get('api') ?? ''}.${form.get('method') ?? ''}`);
+        this.versions.push(`${form.get('api') ?? ''}@${form.get('version') ?? ''}`);
         response.setHeader('content-type', this.webPage ? 'text/html' : 'application/json');
         response.end(this.answer(form));
       });
@@ -127,8 +133,12 @@ export class FakeDsm {
       return '<html>Not a NAS</html>';
     }
     const fail = (code: number): string => JSON.stringify({ error: { code }, success: false });
-    if (form.get('api') === 'SYNO.API.Auth') {
+    const api = form.get('api') ?? '';
+    if (api === 'SYNO.API.Auth') {
       this.logins++;
+      if (form.get('version') !== VERSIONS.get(api)) {
+        return fail(104);
+      }
       if (this.loginError !== undefined) {
         return fail(this.loginError);
       }
@@ -150,13 +160,20 @@ export class FakeDsm {
     if (this.forbidden) {
       return fail(105);
     }
+    const version = VERSIONS.get(api);
+    if (version === undefined) {
+      return fail(103);
+    }
+    if (form.get('version') !== version) {
+      return fail(104);
+    }
     if (this.nonsense) {
       return JSON.stringify({ data: 'x', success: true });
     }
-    if (form.get('api') === 'SYNO.DSM.Info' && form.get('method') === 'getinfo') {
+    if (api === 'SYNO.DSM.Info' && form.get('method') === 'getinfo') {
       return JSON.stringify({ data: INFO, success: true });
     }
-    if (form.get('api') === 'SYNO.Storage.CGI.Storage' && form.get('method') === 'load_info' && !this.breakStorage) {
+    if (api === 'SYNO.Storage.CGI.Storage' && form.get('method') === 'load_info' && !this.breakStorage) {
       return JSON.stringify({ data: STORAGE, success: true });
     }
     return fail(103);
