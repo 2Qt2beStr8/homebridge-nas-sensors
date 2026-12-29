@@ -42,6 +42,11 @@ test('signs in and reads all values', async t => {
   assert.equal(ugos.logins, 1);
 });
 
+test('gets the names in the language of the settings page', async t => {
+  const { nas } = await setup(t, { language: 'de' });
+  assert.deepEqual((await nas.read()).drives?.map(({ name }) => name), ['Festplatte 1', 'Festplatte 2', 'M.2-Festplatte 1']);
+});
+
 test('only reads, and never the SMART pages that wake up drives', async t => {
   const { nas, ugos } = await setup(t);
   await nas.read();

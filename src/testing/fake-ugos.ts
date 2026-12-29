@@ -125,7 +125,11 @@ export class FakeUgos {
       reply(1003);
       return;
     }
-    reply(200, this.pages[path as keyof FakeUgos['pages']]);
+    const page = this.pages[path as keyof FakeUgos['pages']];
+    // UGOS writes its names in the language of the web interface.
+    reply(200, request.headers['x-specify-language'] === 'de-DE'
+      ? JSON.parse(JSON.stringify(page).replaceAll('Hard drive', 'Festplatte').replaceAll('M.2 drive', 'M.2-Festplatte'))
+      : page);
   }
 
   private signIn({ username, password }: Record<string, unknown>, reply: (code: number, data?: unknown) => void): void {

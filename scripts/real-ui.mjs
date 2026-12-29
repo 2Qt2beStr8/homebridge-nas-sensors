@@ -97,7 +97,7 @@ try {
   await picture('2-found');
   const text = await frame.locator('#app').innerText();
   console.log(text, await readable());
-  check(text.includes('45 °C') && text.includes(tr('Volume 1: 47 % used, ok', 'Volume 1: 47 % belegt, in Ordnung')), 'the values of the NAS are shown');
+  check(text.includes('45 °C') && text.includes(tr('Hard drive 1', 'Festplatte 1')) && text.includes(tr('Volume 1: 47 % used, ok', 'Volume 1: 47 % belegt, ok')), 'the values of the NAS are shown');
   check(text.includes('640'), 'the speed of the fan is shown');
   check((await readable()).length === 0, 'the page fits on a phone');
   check(await frame.locator('#name').inputValue() === 'DXP2800', 'the model is the suggested name');

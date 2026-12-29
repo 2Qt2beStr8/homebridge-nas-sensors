@@ -113,10 +113,9 @@ export class UgreenNas implements Nas {
 
   private send(path: string, body?: unknown): Promise<Answer> {
     const url = new URL(path, this.origin);
-    const headers: Record<string, string> = { 'Client-Id': this.clientId, 'X-Specify-Language': LOCALES[this.login.language] };
+    const headers = { 'Client-Id': this.clientId, 'X-Specify-Language': LOCALES[this.login.language] };
     if (this.token !== undefined) {
       url.searchParams.set('token', this.token);
-      headers['X-Ugreen-Token'] = this.token;
     }
     return ask(url, { method: body === undefined ? 'GET' : 'POST', headers, body, signal: this.stop.signal });
   }

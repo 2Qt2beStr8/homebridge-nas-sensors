@@ -17,7 +17,7 @@ export function nameOf(what: keyof typeof NAMES, language: Language): string {
 }
 
 const STATES: Record<State, Record<Language, string>> = {
-  ok: { en: 'ok', de: 'in Ordnung' },
+  ok: { en: 'ok', de: 'ok' },
   busy: { en: 'working', de: 'arbeitet' },
   warning: { en: 'warning', de: 'Warnung' },
   failed: { en: 'failed', de: 'defekt' },
