@@ -16,7 +16,7 @@ The UGREEN redirect protection has automated regression coverage. UGREEN remains
 
 ## 1.0.0-beta.2
 
-**Known release-tag mistake:** `v1.0.0-beta.2` points to a pre-integration branch and does not contain the merged multi-vendor implementation from PR #4. The release workflow staged a package from that commit, the workflow's staging step does not publish it to the public registry; a separate approval with two-factor authentication is required. Whether the beta.2 stage was later approved is not visible from GitHub. For the complete multi-vendor implementation, install `1.0.0-beta.3` or newer.
+**Known release-tag mistake:** `v1.0.0-beta.2` points to a pre-integration branch and does not contain the merged multi-vendor implementation from PR #4. The release workflow staged a package from that commit. The staging step does not publish it to the public registry; a separate approval with two-factor authentication is required. Whether the beta.2 stage was later approved is not visible from GitHub. For the complete multi-vendor implementation, install `1.0.0-beta.3` or newer.
 
 The plugin had been tested on a real UGREEN DXP2800 with UGOS Pro 1.22.1, with the values and the Home app. Synology and QNAP were added in the merged source history, but have only been tested with sample answers and simulated NAS devices, not yet with real Synology or QNAP hardware and the Home app. Testers are wanted.
 
