@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.4
+
+- M.2 drives use the same Home app names on every NAS brand and in both languages: `M.2 SSD 1`, `M.2 SSD 2`, and so on. NAS-provided labels no longer override these names. Existing accessory keys such as `m2-1` remain unchanged, and names assigned by users in the Home app are preserved.
+- PR #15: add optional per-NAS HTTPS certificate verification. It remains disabled by default for compatibility with NAS devices using self-signed certificates.
+
 ## 1.0.0-beta.3
 
 This beta includes security and privacy improvements after beta.2.

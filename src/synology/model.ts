@@ -78,7 +78,7 @@ function drives(value: unknown, language: Language, notes: string[]): Drive[] | 
     const type = text(container['type']);
     const box = !isM2 && type !== undefined && type !== 'internal' ? number(container['order']) ?? 0 : undefined;
     const id = box === undefined ? String(slot) : `${box}-${slot}`;
-    const label = isM2 ? (language === 'de' ? 'M.2-Festplatte' : 'M.2 drive') : nameOf('drive', language);
+    const label = isM2 ? 'M.2 SSD' : nameOf('drive', language);
     const name = `${label} ${id}`;
     return { key: unique(`${isM2 ? 'm2' : 'drive'}-${id}`, used, notes, 'drive'), name, celsius: degrees(disk['temp']), state: stateOf(disk['status'], name, notes) };
   });

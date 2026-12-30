@@ -101,7 +101,7 @@ try {
     return 'Volume 2' in values && values;
   }, 'the values of the NAS appear', 60);
   console.log(first);
-  check(first['CPU'] === 58 && first['Hard drive 1'] === 49 && first['M.2 drive 1'] === 39, 'the temperatures are there');
+  check(first['CPU'] === 58 && first['Hard drive 1'] === 49 && first['M.2 SSD 1'] === 39, 'the temperatures are there');
   check(first['Volume 1'] === 42 && first['Problem'] === 0, 'used space and the problem sensor are there');
   check(ugos.liveConnections === 1, 'the live connection to the NAS is open');
 

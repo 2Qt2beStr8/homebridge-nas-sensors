@@ -64,6 +64,7 @@ function unique(key: string, used: Set<string>): string {
 function toDrives(page: unknown, language: Language, notes: string[]): Drive[] {
   const used = new Set<string>();
   const drives: Drive[] = [];
+  let m2 = 0;
   entries(page).forEach((drive, index) => {
     const type = number(drive['type']);
     if (type !== undefined && type >= EXTERNAL_FROM && type <= EXTERNAL_TO) {
@@ -71,7 +72,7 @@ function toDrives(page: unknown, language: Language, notes: string[]): Drive[] {
     }
     const isM2 = type === M2 || /nvme/i.test(text(drive['interface_type']) ?? '');
     const slot = text(drive['slot']);
-    const name = text(drive['label']) ?? (isM2 ? `M.2 ${slot ?? index + 1}` : `${nameOf('drive', language)} ${slot ?? index + 1}`);
+    const name = isM2 ? `M.2 SSD ${++m2}` : text(drive['label']) ?? `${nameOf('drive', language)} ${slot ?? index + 1}`;
     drives.push({
       key: unique(simple(`${isM2 ? 'm2' : 'drive'}-${slot ?? index + 1}`), used),
       name,

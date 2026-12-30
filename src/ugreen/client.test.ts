@@ -46,7 +46,7 @@ test('reads an anonymized DXP2800 hardware snapshot, including both M.2 drives',
 
 test('gets the names in the language of the settings page', async t => {
   const { nas } = await setup(t, { language: 'de' });
-  assert.deepEqual((await nas.read()).drives?.map(({ name }) => name), ['Festplatte 1', 'Festplatte 2', 'M.2-Festplatte 1', 'M.2-Festplatte 2']);
+  assert.deepEqual((await nas.read()).drives?.map(({ name }) => name), ['Festplatte 1', 'Festplatte 2', 'M.2 SSD 1', 'M.2 SSD 2']);
 });
 
 test('only reads, and never the SMART pages that wake up drives', async t => {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import * as hap from '@homebridge/hap-nodejs';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { AGAIN_MS } from './accessory.js';
@@ -49,6 +50,19 @@ test('a NAS appears with all its values', async t => {
   assert.equal(homebridge.value('Problem', PROBLEM), 0);
   assert.equal(homebridge.value('Drive 1', 'Configured Name'), 'Drive 1');
   assert.deepEqual(homebridge.lines, ['info: NAS: DXP2800, version 1.22.1.0022: CPU 45 °C; Drive 1 36 °C, ok; Drive 2 37 °C, ok; Volume 1 47 % used, ok; Fan speed: 640 rpm.']);
+});
+
+test('M.2 SSD labels stay stable and a Home app custom name survives later readings', async t => {
+  const { homebridge, nas, start, pass } = setup(t);
+  nas.status.drives = [{ key: 'm2-1', name: 'M.2 SSD 1', celsius: 40, state: 'ok' }];
+  await start();
+  assert.ok(homebridge.sensorNames().includes('M.2 SSD 1'));
+  const service = homebridge.service('M.2 SSD 1');
+  service.updateCharacteristic(hap.Characteristic.ConfiguredName, 'My own SSD name');
+  nas.status.drives = [{ key: 'm2-1', name: 'M.2 SSD 1', celsius: 41, state: 'ok' }];
+  await pass(READ_MS);
+  assert.equal(homebridge.value('M.2 SSD 1', 'Configured Name'), 'My own SSD name');
+  assert.equal(homebridge.value('M.2 SSD 1', 'Current Temperature'), 41);
 });
 
 test('the values follow the NAS', async t => {

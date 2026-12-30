@@ -12,8 +12,16 @@ test('knows a drive by its place, so a new drive takes over the sensor', () => {
 
 test('makes names and keys when UGOS does not send any', () => {
   const { drives, volumes } = toStatus({ drives: [drive({}), drive({}), drive({ slot: undefined, type: 2 })], pools: { result: [{ volumes: [{}, {}] }] } }, 'de');
-  assert.deepEqual(drives?.map(({ key, name }) => [key, name]), [['drive-1', 'Festplatte 1'], ['drive-1-2', 'Festplatte 1'], ['m2-3', 'M.2 3']]);
+  assert.deepEqual(drives?.map(({ key, name }) => [key, name]), [['drive-1', 'Festplatte 1'], ['drive-1-2', 'Festplatte 1'], ['m2-3', 'M.2 SSD 1']]);
   assert.deepEqual(volumes?.map(({ key, name, percent }) => [key, name, percent]), [['1', 'Volume 1', undefined], ['2', 'Volume 2', undefined]]);
+});
+
+test('uses stable M.2 SSD names in both languages and ignores a NAS-provided label without changing keys', () => {
+  const drives = [drive({ type: 2, slot: 1, label: 'Vendor NVMe name' }), drive({ type: 2, slot: 2, label: 'Another vendor name' })];
+  for (const language of ['en', 'de'] as const) {
+    const status = toStatus({ drives }, language);
+    assert.deepEqual(status.drives?.map(({ key, name }) => [key, name]), [['m2-1', 'M.2 SSD 1'], ['m2-2', 'M.2 SSD 2']]);
+  }
 });
 
 test('leaves out external drives', () => {
@@ -81,8 +89,8 @@ test('matches the anonymized DXP2800 field readings observed on UGOS Pro 1.22.1.
   assert.deepEqual(status.drives?.map(({ name, celsius, state }) => [name, celsius, state]), [
     ['Festplatte 1', 49, 'ok'],
     ['Festplatte 2', 47, 'ok'],
-    ['M.2-Festplatte 1', 39, 'ok'],
-    ['M.2-Festplatte 2', 39, 'ok'],
+    ['M.2 SSD 1', 39, 'ok'],
+    ['M.2 SSD 2', 39, 'ok'],
   ]);
   assert.deepEqual(status.volumes?.map(({ key, percent, state }) => [key, percent, state]), [
     ['volume1', 42, 'ok'],
