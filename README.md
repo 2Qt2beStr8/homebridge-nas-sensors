@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong>Your NAS in Apple Home: temperatures, drives and used space, and a notification when something is wrong.</strong><br>
-  For UGREEN NAS with UGOS Pro. Synology and QNAP are planned.
+  For UGREEN NAS with UGOS Pro, Synology NAS with DSM and QNAP NAS with QTS. QNAP drive SMART data is deliberately not queried, to avoid waking sleeping drives.
 </p>
 
 <p align="center">
@@ -58,7 +58,7 @@ These ideas are planned. There is no date, and plans can change.
 
 | Idea | What you get |
 | --- | --- |
-| **Synology and QNAP** | The same values for these two brands. |
+| **More QNAP drive information without SMART polling** | Drive health and temperature without waking sleeping disks, if a safe interface can be verified. |
 | **UPS over the network** | A sensor that reports a power failure. |
 
 **What do you miss?** [Tell us your wish](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=feature-request.yml). The form takes a minute, and you are welcome to write in English or German. If your wish is [already there](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues?q=is%3Aissue+label%3Aenhancement), give it a 👍 so we can see what matters most.
@@ -100,14 +100,14 @@ These ideas are planned. There is no date, and plans can change.
 | --- | --- |
 | Homebridge | 1.8.x or 2.x |
 | Node.js | 22 (22.12 or later), 24 or 26 |
-| NAS | UGREEN with UGOS Pro, for example of the DXP series |
+| NAS | UGREEN with UGOS Pro, Synology with DSM, or QNAP with QTS |
 | Account on the NAS | Local, administrator, without two-factor authentication |
 
 ## Setup
 
-1. Open the web interface of your NAS and create an account just for the plugin under **Control Panel > User Management**: a local user, for example `homebridge`, with a long password that you use nowhere else. Make it an administrator, because UGOS only shows the values to administrators. Leave two-factor authentication off for this account.
+1. Open the web interface of your NAS and create an account just for the plugin: a local user, for example `homebridge`, with a long password that you use nowhere else. Grant the permissions required to read system and storage information. Leave two-factor authentication off for this account.
 2. In the Homebridge UI, go to **Plugins**, search for `@2qt2bestr8/homebridge-nas-sensors` and install it.
-3. Open the plugin settings and tap **Add a NAS**. Enter the address, for example `192.168.1.20`, and the new account.
+3. Open the plugin settings and tap **Add a NAS**. Select the manufacturer (UGREEN, Synology or QNAP), then enter the address, for example `192.168.1.20`, and the new account.
 4. Tap **Test connection**. The plugin shows all values it has found. Untick what you do not want to see in the Home app.
 5. Tap **Apply**, then **Save** at the bottom, and restart Homebridge.
 6. In the Home app, open the settings of the sensor **Problem** and turn on **Notifications**.
@@ -153,7 +153,7 @@ If you change the kind later, notifications and automations of this sensor have 
 
 - **Readings:** the plugin reads the NAS once a minute.
 - **Short breaks:** if the NAS does not answer, the last values stay for five minutes. After that, the Home app shows "No Response".
-- **Sleeping drives:** UGOS may not report a temperature while a drive sleeps. The last one stays then.
+- **Sleeping drives:** SMART queries are deliberately avoided. QNAP drive details are therefore not currently shown; DSM and UGOS storage information is read using their non-SMART interfaces.
 - **A new drive in the same slot** takes over the sensor of the old one, with its room and automations.
 - **A drive or volume that is gone** disappears with the next restart of Homebridge.
 - **Several fans:** the speed is the one of the slowest fan.
@@ -172,6 +172,7 @@ The settings page writes this for you. Example for `config.json`:
     {
       "id": "8cf55a16bc86",
       "name": "DXP2800",
+      "brand": "ugreen",
       "address": "192.168.1.20",
       "username": "homebridge",
       "password": "…",
@@ -186,6 +187,7 @@ The settings page writes this for you. Example for `config.json`:
 
 | Setting | Meaning |
 | --- | --- |
+| `brand` | `ugreen`, `synology` or `qnap` (old configurations default to `ugreen`) |
 | `address` | IP address or name of the NAS. Without a port, `9999` is used. With `https://` in front, it is `9443` |
 | `show` | `contact` (normal) or `leak` (critical) |
 | `full` | A volume is reported from this percentage. `0` turns it off |
@@ -230,7 +232,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Real Homebridge 2 with a simulated NAS: values, problems, restart | Yes, automatically with every change |
 | Values in Smart Sensors | Yes, automatically with every change |
 | Settings page in the real Homebridge UI: add, test, change and delete a NAS | Yes, automatically with every change |
-| Real UGREEN NAS and the Home app | Not yet |
+| Real UGREEN, Synology and QNAP NAS and the Home app | Not yet |
 | UPS | Not yet |
 
 Does it work for you? [Tell us what works](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml).
