@@ -11,7 +11,6 @@ const LOGIN = '/cgi-bin/authLogin.cgi';
 /** The pages that the web interface of QTS reads. Nothing here starts a test. */
 const PAGES = {
   system: '/cgi-bin/management/manaRequest.cgi?subfunc=sysinfo&hd=no&multicpu=1',
-  disks: '/cgi-bin/disk/qsmart.cgi?func=all_hd_data',
   volumes: '/cgi-bin/management/chartReq.cgi?chart_func=disk_usage&disk_select=all&include=all',
 } as const;
 type Page = keyof typeof PAGES;
@@ -35,6 +34,7 @@ function qdoc(answer: Answer): XmlNode {
 export class QnapNas implements Nas {
   private readonly stop = new AbortController();
   private sid: string | undefined;
+  private refreshUsed = false;
 
   constructor(private readonly login: Login, private readonly log: Log) {}
 
@@ -60,14 +60,15 @@ export class QnapNas implements Nas {
   }
 
   private async pages(): Promise<{ pages: Pages; notes: string[] }> {
+    this.refreshUsed = false;
     // Without this page, it is not a QNAP NAS that we may read.
     const pages: Pages = { system: await this.get('system') };
-    const notes: string[] = [];
-    for (const page of ['disks', 'volumes'] as const) {
+    const notes: string[] = ['Drive SMART data is not queried because the QTS SMART endpoint may wake sleeping disks.'];
+    for (const page of ['volumes'] as const) {
       try {
         pages[page] = await this.get(page);
       } catch (error) {
-        if (!(error instanceof NasError) || (error.kind !== 'failed' && error.kind !== 'other-device')) {
+        if (!(error instanceof NasError) || !['failed', 'other-device', 'no-permission'].includes(error.kind)) {
           throw error;
         }
         notes.push(`The page "${page}" could not be read: ${error.message}`);
@@ -87,9 +88,10 @@ export class QnapNas implements Nas {
     const root = qdoc(answer);
     if (value(root, 'authPassed') === '0') {
       this.sid = undefined;
-      if (fresh) {
+      if (fresh || this.refreshUsed) {
         throw new NasError('no-permission', 'The NAS accepted the login, but does not let this account read the values.');
       }
+      this.refreshUsed = true;
       this.log.debug('The login has expired. Signing in once more.');
       return this.get(page);
     }
