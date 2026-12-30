@@ -20,11 +20,13 @@ export interface Ask {
   body?: unknown;
   signal?: AbortSignal | undefined;
   timeoutMs?: number;
+  /** Verify the server certificate for HTTPS requests. Defaults to false for compatibility. */
+  rejectUnauthorized?: boolean;
 }
 
-/** Opens a request. The certificate of a NAS in the home network is made by the NAS itself, so it cannot be checked. */
-export function open(url: URL, options: RequestOptions) {
-  return url.protocol === 'https:' ? httpsRequest(url, { ...options, rejectUnauthorized: false }) : httpRequest(url, options);
+/** Opens a request. HTTPS certificate verification is configurable; HTTP is unaffected. */
+export function open(url: URL, options: RequestOptions & { rejectUnauthorized?: boolean }) {
+  return url.protocol === 'https:' ? httpsRequest(url, { ...options, rejectUnauthorized: options.rejectUnauthorized ?? false }) : httpRequest(url, options);
 }
 
 function reason(error: unknown): string {
@@ -33,7 +35,7 @@ function reason(error: unknown): string {
 }
 
 /** One request to the NAS. The error never contains the address with its token. */
-export function ask(url: URL, { method = 'GET', headers = {}, body, signal, timeoutMs = TIMEOUT_MS }: Ask = {}): Promise<Answer> {
+export function ask(url: URL, { method = 'GET', headers = {}, body, signal, timeoutMs = TIMEOUT_MS, rejectUnauthorized = false }: Ask = {}): Promise<Answer> {
   const text = body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body);
   const fail = (error: unknown): NasError => new NasError('unreachable', `The NAS does not answer (${reason(error)}).`);
   return new Promise((resolve, reject) => {
@@ -41,6 +43,7 @@ export function ask(url: URL, { method = 'GET', headers = {}, body, signal, time
       method,
       signal,
       timeout: timeoutMs,
+      rejectUnauthorized,
       headers: {
         Accept: 'application/json',
         ...(typeof body === 'string' || text === undefined ? {} : { 'Content-Type': 'application/json' }),
