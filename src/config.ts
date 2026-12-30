@@ -1,4 +1,6 @@
 import type { PlatformConfig } from 'homebridge';
+import { BRANDS, readBrand } from './brand.js';
+import type { Brand } from './brand.js';
 import { list, number, record, text } from './data.js';
 import type { Language, Login } from './nas.js';
 
@@ -9,6 +11,8 @@ export interface NasSettings extends Login {
   /** Stays the same when the NAS gets a new name or address, so rooms and automations are kept. */
   id: string;
   name: string;
+  /** Without a brand in the settings, it is a UGREEN NAS. */
+  brand: Brand;
   show: ShowAs;
   /** A volume counts as full from this percentage. Undefined: never. */
   full: number | undefined;
@@ -29,7 +33,6 @@ export interface Settings {
 }
 
 const MAX_NAME_LENGTH = 64;
-const PORTS: Record<string, string> = { 'http:': '9999', 'https:': '9443' };
 
 /** A name that HomeKit accepts: letters, numbers, spaces and simple punctuation, with a letter or number at both ends. */
 export function homeName(name: string): string {
@@ -40,8 +43,8 @@ export function homeName(name: string): string {
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 }
 
-/** "192.168.1.20" becomes "http://192.168.1.20:9999". Undefined if it is no address. */
-export function readAddress(value: unknown): string | undefined {
+/** "192.168.1.20" becomes "http://192.168.1.20:9999" for UGREEN, with the usual port of the brand. A port that was typed wins. Undefined if it is no address. */
+export function readAddress(value: unknown, brand: Brand = 'ugreen'): string | undefined {
   const entered = text(value);
   if (!entered) {
     return undefined;
@@ -51,7 +54,7 @@ export function readAddress(value: unknown): string | undefined {
     return undefined;
   }
   const url = new URL(full);
-  const port = PORTS[url.protocol];
+  const port = url.protocol === 'http:' ? BRANDS[brand].http : url.protocol === 'https:' ? BRANDS[brand].https : undefined;
   if (!port || !url.hostname) {
     return undefined;
   }
@@ -67,7 +70,7 @@ export function readLanguage(value: unknown): Language {
 /** A text instead of the login says what is missing. */
 export function readLogin(value: unknown, language: Language): Login | string {
   const entry = record(value);
-  const address = readAddress(entry['address']);
+  const address = readAddress(entry['address'], readBrand(entry['brand']));
   const username = text(entry['username']);
   const { password } = entry;
   if (!address) {
@@ -100,6 +103,7 @@ export function readSettings(config: PlatformConfig | Record<string, unknown>): 
     const entry = record(value);
     const name = homeName(text(entry['name']) ?? '') || `NAS ${index + 1}`;
     const login = readLogin(entry, language);
+    // The brand is not part of the ID, so the rooms and automations of an existing NAS are kept.
     const id = text(entry['id']) ?? text(entry['address']) ?? '';
     const problem = typeof login === 'string' ? login : ids.has(id) ? 'it is there twice' : undefined;
     if (problem !== undefined || typeof login === 'string') {
@@ -112,6 +116,7 @@ export function readSettings(config: PlatformConfig | Record<string, unknown>): 
       ...login,
       id,
       name,
+      brand: readBrand(entry['brand']),
       show: entry['show'] === 'leak' ? 'leak' : 'contact',
       full: readFull(entry['full']),
       offline: entry['offline'] === true,

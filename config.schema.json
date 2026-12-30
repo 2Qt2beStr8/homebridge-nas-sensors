@@ -28,10 +28,36 @@
               "title": "Name in the Home app",
               "type": "string"
             },
+            "brand": {
+              "title": "Brand",
+              "type": "string",
+              "default": "ugreen",
+              "description": "Without a brand, it is a UGREEN NAS.",
+              "oneOf": [
+                {
+                  "title": "UGREEN (UGOS Pro)",
+                  "enum": [
+                    "ugreen"
+                  ]
+                },
+                {
+                  "title": "Synology (DSM 7)",
+                  "enum": [
+                    "synology"
+                  ]
+                },
+                {
+                  "title": "QNAP (QTS)",
+                  "enum": [
+                    "qnap"
+                  ]
+                }
+              ]
+            },
             "address": {
               "title": "Address",
               "type": "string",
-              "description": "For example 192.168.1.20. Without a port, 9999 is used, or 9443 with https://."
+              "description": "For example 192.168.1.20. Without a port, the usual one of the brand is used: UGREEN 9999 (https 9443), Synology 5000 (5001), QNAP 8080 (443). A port that you enter wins."
             },
             "username": {
               "title": "User name",
