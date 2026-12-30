@@ -48,6 +48,14 @@ function envelope(answer: Answer): Envelope | undefined {
 
 const notUgreen = (): NasError => new NasError('other-device', 'At this address, there is no UGREEN NAS with UGOS Pro.');
 
+/** A NAS may move the web interface to another port, but HTTPS must never be downgraded to HTTP. */
+function isAllowedRedirect(current: URL, target: URL): boolean {
+  return (target.protocol === 'http:' || target.protocol === 'https:')
+    && target.hostname === current.hostname
+    && target.origin !== current.origin
+    && (current.protocol !== 'https:' || target.protocol === 'https:');
+}
+
 export class UgreenNas implements Nas {
   private readonly stop = new AbortController();
   private readonly live = new LiveConnection();
@@ -181,7 +189,8 @@ export class UgreenNas implements Nas {
       return answer;
     }
     const target = URL.canParse(answer.headers.location, this.origin) ? new URL(answer.headers.location, this.origin) : undefined;
-    if (!target || target.hostname !== new URL(this.origin).hostname || target.origin === this.origin) {
+    const current = new URL(this.origin);
+    if (!target || !isAllowedRedirect(current, target)) {
       throw notUgreen();
     }
     this.log.debug(`The NAS uses another address: ${target.origin}.`);
