@@ -31,14 +31,16 @@ Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in A
 
 <p>
   <img src="images/de/found.png" alt="Einstellungsseite mit einem Beispiel-NAS: Der Verbindungstest zeigt alle Temperaturen, Festplatten und Volumes" width="300">
-  <img src="images/home/temperatures.png" alt="Apple Home mit den Temperatursensoren des NAS" width="300">
 </p>
 
 <p>
   <img src="images/de/list.png" alt="Einstellungsseite mit einem Beispiel-NAS: Liste der NAS" width="300">
-  <img src="images/home/used-space.png" alt="Apple Home mit dem belegten Speicher der NAS-Volumes" width="300">
 </p>
 
+<p>
+  <img src="images/home/temperatures.png" alt="Apple Home mit den Temperatursensoren des NAS" width="300">
+  <img src="images/home/used-space.png" alt="Apple Home mit dem belegten Speicher der NAS-Volumes" width="300">
+</p>
 ## Wozu?
 
 Ein NAS steht meistens in einer Ecke und piept, wenn eine Festplatte ausfällt. Ist niemand da, hört es niemand. Dieses Plugin holt das NAS in die Home-App: Ein Sensor meldet Probleme mit einer normalen Mitteilung, ohne eine weitere App und ohne Cloud. Temperaturen und belegter Speicher sind auch dabei, für Automationen und für den schnellen Blick.
