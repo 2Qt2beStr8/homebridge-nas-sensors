@@ -159,10 +159,23 @@ test('raw gives the answers as objects, not as XML', async t => {
   assert.ok(!JSON.stringify(raw).includes('<'));
 });
 
-test('raw leaves out a page that could not be read', async t => {
-  const { nas } = await setup(t);
+test('a volume page failure leaves system data available and the volume list undefined', async t => {
+  const { nas, qts } = await setup(t);
+  qts.breakVolumes = true;
+  const status = await nas.read();
+  assert.equal(status.model, 'TS-451');
+  assert.equal(status.volumes, undefined);
+  assert.deepEqual(status.notes, [
+    'Drive SMART data is not queried because the QTS SMART endpoint may wake sleeping disks.',
+    'The page "volumes" could not be read: QNAP answered with status 500.',
+  ]);
+});
+
+test('raw leaves out a volume page that could not be read', async t => {
+  const { nas, qts } = await setup(t);
+  qts.breakVolumes = true;
   const raw = await nas.raw();
-  assert.deepEqual(Object.keys(raw), ['system', 'volumes', 'notes']);
+  assert.deepEqual(Object.keys(raw), ['system', 'notes']);
 });
 
 test('neither the password nor the session gets into the log or an error', async t => {
