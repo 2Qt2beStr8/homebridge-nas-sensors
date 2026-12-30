@@ -113,7 +113,7 @@ export class UgreenNas implements Nas {
     }
     const url = new URL(LIVE, this.origin);
     url.search = new URLSearchParams({ client_id: this.clientId, lang: LOCALES[this.login.language], token: this.token }).toString();
-    if (await this.live.open(url, this.stop.signal)) {
+    if (await this.live.open(url, this.stop.signal, this.login.verifyTls === true)) {
       this.log.debug('The live connection is open.');
       await wait(this.settleMs, undefined, { signal: this.stop.signal }).catch(() => undefined);
     }
