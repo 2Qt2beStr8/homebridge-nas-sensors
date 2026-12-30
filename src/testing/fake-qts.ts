@@ -46,7 +46,6 @@ export const VOLUMES_XML = `${HEAD}${AUTH}${MODEL}<volumeList><volume><volumeSta
 `;
 
 const SYSTEM_PATH = '/cgi-bin/management/manaRequest.cgi?subfunc=sysinfo&hd=no&multicpu=1';
-const DISKS_PATH = '/cgi-bin/disk/qsmart.cgi?func=all_hd_data';
 const VOLUMES_PATH = '/cgi-bin/management/chartReq.cgi?chart_func=disk_usage&disk_select=all&include=all';
 
 /** A QTS that answers like the real one: a form for the login, XML with authPassed, the session ID in the address. */
@@ -65,8 +64,6 @@ export class FakeQts {
   emptyLogin = false;
   /** No session is accepted, even a new one. */
   rejectSessions = false;
-  /** The disk page answers with status 500. */
-  breakDisks = false;
   /** Not a NAS: the answer is a web page. */
   webPage = false;
   /** A QDocRoot, but nothing that makes sense. */
