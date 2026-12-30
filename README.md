@@ -33,6 +33,13 @@
   <img src="https://raw.githubusercontent.com/2Qt2beStr8/homebridge-nas-sensors/main/docs/images/en/list.png" alt="Settings page with a sample NAS: list of the NAS" width="300">
 </p>
 
+**In Apple Home**
+
+<p>
+  <img src="https://raw.githubusercontent.com/2Qt2beStr8/homebridge-nas-sensors/main/docs/images/home/temperatures.png" alt="Apple Home showing the NAS temperature sensors" width="300">
+  <img src="https://raw.githubusercontent.com/2Qt2beStr8/homebridge-nas-sensors/main/docs/images/home/used-space.png" alt="Apple Home showing the used space of NAS volumes" width="300">
+</p>
+
 ## Why
 
 A NAS usually stands in a corner and beeps when a drive fails. If nobody is there, nobody hears it. This plugin brings the NAS into the Home app: a sensor reports problems with a normal notification, without another app and without a cloud. Temperatures and used space are there as well, for automations and for a quick look.
