@@ -18,7 +18,7 @@ test('a report has useful hardware values, but not personal data or free-form no
   for (const personal of ['Anna', 'anna@', 'EC123456789', 'aa:bb', '192.168', 'WD-0001', 'S6-0001', 'Something']) {
     assert.ok(!report.includes(personal), personal);
   }
-  for (const useful of ['DXP2800', '1.22.1.0022', 'volume1', 'sda', 'nvme0n1', 'Hard drive 1', 'WDC WD40EFPX', '"fan_status": 0', '"temp": 45', '1.0.0']) {
+  for (const useful of ['DXP2800', '1.22.1.0022', 'volume1', 'sda', 'nvme0n1', 'Hard drive 1', 'Test SATA drive', '"fan_status": 0', '"temp": 58', '1.0.0']) {
     assert.ok(report.includes(useful), useful);
   }
 });
