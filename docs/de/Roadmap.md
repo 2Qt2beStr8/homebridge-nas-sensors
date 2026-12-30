@@ -9,9 +9,9 @@ Hier steht, wohin sich NAS Sensors für Homebridge entwickeln soll. Die Reihenfo
 | Thema | Stand | Worum es geht |
 | --- | --- | --- |
 | **UGREEN NAS mit UGOS Pro** | Fertig | Temperaturen, Festplatten, belegter Speicher, Lüfter und ein Sensor, der Probleme meldet. |
-| **Einstellungsseite** | Fertig | Auf Deutsch und Englisch, für das Handy gemacht. |
-| **Tests mit echten NAS** | Läuft | Auch in der Home-App. Was noch fehlt, steht im [Teststand](../README.de.md#teststand). |
-| **Synology und QNAP** | Geplant | Dieselben Werte für beide Marken. |
+| **Einstellungsseite** | Fertig | Auf Deutsch und Englisch, für das Handy gemacht, mit einem Knopf, der NAS im Netzwerk sucht. |
+| **Synology (DSM 7) und QNAP (QTS)** | In der Beta | Dieselben Werte wie bei UGREEN. Bisher nur mit Beispieldaten getestet, Tester gesucht. |
+| **Tests mit echten NAS** | Läuft | Auch in der Home-App, vor allem mit Synology und QNAP. Was noch fehlt, steht im [Teststand](../README.de.md#teststand). |
 | **USV über das Netzwerk** | Geplant | Einen Stromausfall melden, für alle drei Marken. |
 | **Stabile Version 1.0.0** | Geplant | Die erste Version für alle. |
 

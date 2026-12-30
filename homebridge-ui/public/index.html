@@ -23,6 +23,7 @@
   .ns-field input.form-control, .ns-field select { width: 100%; }
   .ns-note { border-left: 4px solid currentColor; padding: .5rem .75rem; margin: 0 0 1rem; background: var(--soft); overflow-wrap: anywhere; }
   .ns-note:empty { display: none; }
+  .ns-hit { display: block; width: 100%; margin: .4rem 0 0 !important; text-align: left; }
   .ns-report { width: 100%; height: 12rem; font: .8rem/1.4 ui-monospace, monospace; margin: 0 0 .5rem; }
   #app details { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 1.1rem; }
   #app summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; padding: .7rem 0; }
@@ -35,6 +36,14 @@
   const PLATFORM = 'NasSensors';
   const ISSUES = 'https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=';
   const app = document.getElementById('app');
+
+  /** The brands, with the name of their system and the usual port of the web interface. Without a brand, a NAS is a UGREEN NAS. */
+  const BRANDS = {
+    ugreen: { label: 'UGREEN', product: 'UGOS Pro', port: '9999' },
+    synology: { label: 'Synology', product: 'DSM', port: '5000' },
+    qnap: { label: 'QNAP', product: 'QTS', port: '8080' },
+  };
+  const brandOf = device => Object.hasOwn(BRANDS, device?.brand) ? device.brand : 'ugreen';
 
   /** German if the web interface of Homebridge is shown in German, English for every other language. */
   let german = false;
@@ -56,9 +65,12 @@
   /** What the NAS answered to the test. */
   let found;
   let failure;
-  /** Which request is running: test or report. */
+  /** Which request is running: test, report or search. */
   let busy;
   let report = '';
+  /** The NAS that the search has found, and what went wrong with it. Undefined before the first search. */
+  let hits;
+  let searchFailure = '';
 
   // ---- Small helpers ----
 
@@ -128,14 +140,20 @@
 
   // ---- Requests to the NAS ----
 
-  const failureText = ({ failure: kind, message: detail }) => ({
-    'settings': tr('Fill in the address, the user name and the password first. The address looks like 192.168.1.20.', 'Trage zuerst Adresse, Benutzername und Passwort ein. Die Adresse sieht aus wie 192.168.1.20.'),
-    'unreachable': tr('Nothing answers at this address. Is the NAS on, and is the address right?', 'Unter dieser Adresse antwortet nichts. Ist das NAS an, und stimmt die Adresse?'),
-    'other-device': tr('Something answers at this address, but it is not a UGREEN NAS with UGOS Pro. The normal port is 9999.', 'Unter dieser Adresse antwortet etwas, aber kein UGREEN NAS mit UGOS Pro. Der übliche Port ist 9999.'),
-    'refused': tr('The NAS refused the user name or password. After several wrong attempts, it locks you out for a while.', 'Das NAS hat Benutzername oder Passwort abgelehnt. Nach mehreren falschen Versuchen sperrt es dich eine Zeit lang aus.'),
-    'two-factor': tr('This account uses two-factor authentication. Create an account without it just for this plugin.', 'Dieses Konto nutzt die Zwei-Faktor-Anmeldung. Lege nur für das Plugin ein Konto ohne sie an.'),
-    'no-permission': tr('The login works, but this account may not read the values. It has to be an administrator.', 'Die Anmeldung klappt, aber dieses Konto darf die Werte nicht lesen. Es muss ein Administrator sein.'),
-  })[kind] ?? `${tr('That did not work', 'Das hat nicht geklappt')}: ${detail}`;
+  /** The texts depend on the brand of the NAS that is being edited. */
+  const failureText = ({ failure: kind, message: detail }) => {
+    const brand = BRANDS[brandOf(draft)];
+    return ({
+      'settings': tr('Fill in the address, the user name and the password first. The address looks like 192.168.1.20.', 'Trage zuerst Adresse, Benutzername und Passwort ein. Die Adresse sieht aus wie 192.168.1.20.'),
+      'unreachable': tr('Nothing answers at this address. Is the NAS on, and is the address right?', 'Unter dieser Adresse antwortet nichts. Ist das NAS an, und stimmt die Adresse?'),
+      'other-device': tr(`Something answers at this address, but it is not a ${brand.label} NAS with ${brand.product}. The normal port is ${brand.port}.`, `Unter dieser Adresse antwortet etwas, aber kein ${brand.label} NAS mit ${brand.product}. Der übliche Port ist ${brand.port}.`),
+      'refused': tr('The NAS refused the user name or password. After several wrong attempts, it locks you out for a while.', 'Das NAS hat Benutzername oder Passwort abgelehnt. Nach mehreren falschen Versuchen sperrt es dich eine Zeit lang aus.'),
+      'two-factor': tr('This account uses two-factor authentication. Create an account without it just for this plugin.', 'Dieses Konto nutzt die Zwei-Faktor-Anmeldung. Lege nur für das Plugin ein Konto ohne sie an.'),
+      'no-permission': brandOf(draft) === 'qnap'
+        ? tr('The login works, but this account may not read the values. Give it the role “System Monitoring”.', 'Die Anmeldung klappt, aber dieses Konto darf die Werte nicht lesen. Gib ihm die Rolle „System Monitoring“.')
+        : tr('The login works, but this account may not read the values. It has to be an administrator.', 'Die Anmeldung klappt, aber dieses Konto darf die Werte nicht lesen. Es muss ein Administrator sein.'),
+    })[kind] ?? `${tr('That did not work', 'Das hat nicht geklappt')}: ${detail}`;
+  };
 
   const askNas = async (path, kind) => {
     if (busy) return undefined;
@@ -144,7 +162,7 @@
     problem = '';
     render();
     try {
-      const answer = await homebridge.request(path, { address: draft.address, username: draft.username, password: draft.password, language: german ? 'de' : 'en' });
+      const answer = await homebridge.request(path, { brand: brandOf(draft), address: draft.address, username: draft.username, password: draft.password, language: german ? 'de' : 'en' });
       if (!answer?.failure) return answer;
       failure = failureText(answer);
     } catch (error) {
@@ -175,6 +193,39 @@
     render();
   };
 
+  /** Only when the button is tapped. The server asks the private networks of the computer of Homebridge, without a login. */
+  const searchNas = async () => {
+    if (busy) return;
+    const searching = draft;
+    busy = 'search';
+    hits = undefined;
+    searchFailure = '';
+    render();
+    try {
+      const answer = await homebridge.request('/discover', {});
+      if (answer?.failure) searchFailure = answer.message || tr('That did not work', 'Das hat nicht geklappt');
+      else hits = list(answer?.found);
+    } catch (error) {
+      searchFailure = error?.message ?? String(error);
+    } finally {
+      busy = undefined;
+    }
+    if (draft !== searching) return;
+    render();
+  };
+
+  /** A tap on a hit fills in brand and address. */
+  const pick = hit => {
+    draft.brand = hit.brand;
+    draft.address = hit.address;
+    found = undefined;
+    failure = undefined;
+    report = '';
+    hits = undefined;
+    render();
+    document.getElementById('address')?.focus({ preventScroll: true });
+  };
+
   // ---- First page ----
 
   const SHOW_AS = () => [
@@ -196,7 +247,7 @@
     const name = asText(device?.name) || tr('Without a name', 'Ohne Namen');
     return element('div', { className: 'ns-card' },
       element('h3', {}, name),
-      paragraph(`UGREEN, ${asText(device?.address) || tr('no address', 'keine Adresse')}`),
+      paragraph(`${BRANDS[brandOf(device)].label}, ${asText(device?.address) || tr('no address', 'keine Adresse')}`),
       element('div', { className: 'ns-help' }, `${tr('Message', 'Meldung')}: ${showText(device)}`),
       element('div', { className: 'ns-row ns-end' },
         deleting === index
@@ -213,8 +264,7 @@
     element('div', { className: 'ns-note', role: 'status' }, message),
     ...block.devices.length === 0 ? [element('div', { className: 'ns-card ns-soft' }, tr('No NAS yet.', 'Noch kein NAS.'))] : block.devices.map(deviceCard),
     element('div', { className: 'ns-field' },
-      button(tr('Add a NAS', 'NAS hinzufügen'), () => edit({ id: newId(), name: freeName('NAS'), address: '', username: '', password: '', show: 'contact', full: 90, offline: false, hide: [] }), 'primary'),
-      element('div', { className: 'ns-help' }, tr('This beta supports UGREEN NAS with UGOS Pro. Synology and QNAP will follow.', 'Diese Beta unterstützt NAS von UGREEN mit UGOS Pro. Synology und QNAP folgen.'))),
+      button(tr('Add a NAS', 'NAS hinzufügen'), () => edit({ id: newId(), name: freeName('NAS'), brand: 'ugreen', address: '', username: '', password: '', show: 'contact', full: 90, offline: false, hide: [] }), 'primary')),
     element('details', {},
       element('summary', {}, tr('More settings', 'Weitere Einstellungen')),
       element('label', { className: 'ns-check' },
@@ -225,7 +275,7 @@
   // ---- Editor ----
 
   const edit = (device, index) => {
-    draft = { ...device, hide: list(device.hide) };
+    draft = { ...device, brand: brandOf(device), hide: list(device.hide) };
     draftIndex = index;
     suggestedName = index === undefined ? device.name : undefined;
     problem = '';
@@ -234,6 +284,8 @@
     found = undefined;
     failure = undefined;
     report = '';
+    hits = undefined;
+    searchFailure = '';
     view = 'edit';
     allowSaving(false);
     render(true);
@@ -258,15 +310,60 @@
     } } }),
     help && element('div', { className: 'ns-help' }, help));
 
-  const accountHelp = () => element('details', { id: 'account' },
-    element('summary', {}, tr('Which account?', 'Welches Konto?')),
-    paragraph(tr('Create an account on the NAS just for this plugin:', 'Lege auf dem NAS ein eigenes Konto nur für das Plugin an:')),
-    element('ol', {},
-      element('li', {}, tr('Open the web interface of the NAS and there “Control Panel” > “User Management”.', 'Öffne die Weboberfläche des NAS und dort „Systemsteuerung“ > „Benutzerverwaltung“.')),
-      element('li', {}, tr('Create a local user, for example “homebridge”, with a long password that you use nowhere else.', 'Lege einen lokalen Benutzer an, zum Beispiel „homebridge“, mit einem langen Passwort, das du sonst nirgends benutzt.')),
-      element('li', {}, tr('Make it an administrator. UGOS only shows the values to administrators.', 'Mach ihn zum Administrator. UGOS zeigt die Werte nur Administratoren.')),
-      element('li', {}, tr('Leave two-factor authentication off for this account.', 'Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.'))),
-    paragraph(tr('The plugin only reads. The password is stored in the settings of Homebridge and is also part of its backups.', 'Das Plugin liest nur. Das Passwort steht in den Einstellungen von Homebridge und damit auch in deren Sicherungen.')));
+  /** The brand, and for Synology and QNAP the note that they have not been tried on a real device. */
+  const brandPicker = () => element('div', { className: 'ns-field' },
+    element('label', { for: 'brand' }, tr('Brand', 'Marke')),
+    element('select', { id: 'brand', className: 'form-control form-select', on: { change: event => {
+      draft.brand = event.target.value;
+      found = undefined;
+      failure = undefined;
+      report = '';
+      render();
+    } } },
+    ...Object.entries(BRANDS).map(([value, { label }]) => element('option', { value, selected: value === brandOf(draft) }, label))),
+    brandOf(draft) !== 'ugreen' && element('div', { className: 'ns-note', role: 'status', style: 'margin-top: .5rem' }, tr('Not yet tested on a real device. Feedback is welcome.', 'Noch nicht an einem echten Gerät getestet. Rückmeldungen sind willkommen.')));
+
+  /** A search for NAS in the own network. It runs only when this button is tapped. */
+  const searchBox = () => element('div', { className: 'ns-field' },
+    element('div', { className: 'ns-label' }, tr('Find a NAS in your network', 'NAS im Netzwerk finden')),
+    button(busy === 'search' ? tr('Searching…', 'Suche läuft…') : tr('Search for NAS', 'NAS suchen'), () => void searchNas(), 'secondary', { disabled: Boolean(busy) }),
+    busy === 'search' && element('div', { className: 'ns-help', role: 'status' }, tr('Searching your network. This can take up to a minute…', 'Dein Netzwerk wird durchsucht. Das kann bis zu einer Minute dauern…')),
+    searchFailure && element('div', { className: 'ns-note', role: 'alert', style: 'margin-top: .5rem' }, `${tr('Error', 'Fehler')}: ${searchFailure}`),
+    hits && hits.length === 0 && element('div', { className: 'ns-note', role: 'status', style: 'margin-top: .5rem' }, tr('No NAS found. You can enter the address by hand. If Homebridge runs in Docker, the container needs the network mode “host”.', 'Kein NAS gefunden. Du kannst die Adresse von Hand eintragen. Läuft Homebridge in Docker, braucht der Container den Netzwerkmodus „host“.')),
+    hits && hits.length > 0 && [
+      element('div', { className: 'ns-help', role: 'status' }, tr(`Found: ${hits.length}. Tap one to fill in brand and address.`, `Gefunden: ${hits.length}. Tippe auf einen Treffer, um Marke und Adresse einzutragen.`)),
+      ...hits.map(hit => button(`${BRANDS[hit.brand]?.label ?? hit.brand}, ${hit.address}`, () => pick(hit), 'secondary', { className: 'btn btn-secondary ns-hit' })),
+    ],
+    element('div', { className: 'ns-help' }, tr('The search only starts when you tap the button. It asks the addresses of your home network without a login.', 'Die Suche startet nur, wenn du auf den Knopf tippst. Sie fragt die Adressen deines Heimnetzes ohne Anmeldung ab.')));
+
+  const accountHelp = () => {
+    const brand = brandOf(draft);
+    const steps = {
+      ugreen: [
+        tr('Open the web interface of the NAS and there “Control Panel” > “User Management”.', 'Öffne die Weboberfläche des NAS und dort „Systemsteuerung“ > „Benutzerverwaltung“.'),
+        tr('Create a local user, for example “homebridge”, with a long password that you use nowhere else.', 'Lege einen lokalen Benutzer an, zum Beispiel „homebridge“, mit einem langen Passwort, das du sonst nirgends benutzt.'),
+        tr('Make it an administrator. UGOS only shows the values to administrators.', 'Mach ihn zum Administrator. UGOS zeigt die Werte nur Administratoren.'),
+        tr('Leave two-factor authentication off for this account.', 'Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.'),
+      ],
+      synology: [
+        tr('Open DSM and there “Control Panel” > “User & Group”.', 'Öffne DSM und dort „Systemsteuerung“ > „Benutzer & Gruppe“.'),
+        tr('Create a user just for the plugin, for example “homebridge”, with a long password that you use nowhere else.', 'Lege einen eigenen Benutzer nur für das Plugin an, zum Beispiel „homebridge“, mit einem langen Passwort, das du sonst nirgends benutzt.'),
+        tr('Make it a member of the group “administrators”. DSM only shows the values to administrators.', 'Nimm ihn in die Gruppe „administrators“ auf. DSM zeigt die Werte nur Administratoren.'),
+        tr('Leave two-factor authentication off for this account.', 'Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.'),
+      ],
+      qnap: [
+        tr('Open QTS and there “Control Panel” > “Privilege” > “Users”.', 'Öffne QTS und dort „Systemsteuerung“ > „Berechtigungen“ > „Benutzer“.'),
+        tr('Create a normal user, for example “homebridge”, with a long password that you use nowhere else.', 'Lege einen normalen Benutzer an, zum Beispiel „homebridge“, mit einem langen Passwort, das du sonst nirgends benutzt.'),
+        tr('Give it the role “System Monitoring”. Do not make it an administrator.', 'Gib ihm die Rolle „System Monitoring“. Mach ihn nicht zum Administrator.'),
+        tr('Leave two-step verification off for this account.', 'Lass die Bestätigung in zwei Schritten für dieses Konto aus.'),
+      ],
+    }[brand];
+    return element('details', { id: 'account' },
+      element('summary', {}, tr('Which account?', 'Welches Konto?')),
+      paragraph(tr('Create an account on the NAS just for this plugin:', 'Lege auf dem NAS ein eigenes Konto nur für das Plugin an:')),
+      element('ol', {}, ...steps.map(step => element('li', {}, step))),
+      paragraph(tr('The plugin only reads. The password is stored in the settings of Homebridge and is also part of its backups.', 'Das Plugin liest nur. Das Passwort steht in den Einstellungen von Homebridge und damit auch in deren Sicherungen.')));
+  };
 
   const resultBox = () => {
     if (busy === 'test') return element('div', { id: 'result', className: 'ns-help', role: 'status' }, tr('Asking the NAS. This takes a few seconds…', 'Das NAS wird gefragt. Das dauert ein paar Sekunden…'));
@@ -275,7 +372,7 @@
     const hide = new Set(draft.hide);
     return element('div', { id: 'result', className: 'ns-card' },
       element('h3', {}, `${tr('Connected', 'Verbunden')}: ${found.model}`),
-      element('div', { className: 'ns-help' }, `UGOS Pro ${found.version}`),
+      element('div', { className: 'ns-help' }, `${BRANDS[brandOf(draft)].product} ${found.version}`),
       element('div', { className: 'ns-label ns-end', style: 'margin-top: .75rem' }, tr('Show in the Home app', 'In der Home-App zeigen')),
       found.values.map(({ key, name, text }) => element('label', { className: 'ns-check' },
         element('input', { type: 'checkbox', checked: !hide.has(key), on: { change: event => {
@@ -321,7 +418,7 @@
     const full = asText(draft.full) === '' ? 0 : parse(draft.full);
     if (full === undefined || full < 0 || full > 100) return tr('Enter a percentage between 1 and 100, or leave the field empty.', 'Trage eine Prozentzahl zwischen 1 und 100 ein, oder lass das Feld leer.');
     return {
-      ...draft, id: asText(draft.id) || newId(), name, address: asText(draft.address), username: asText(draft.username), show: draft.show === 'leak' ? 'leak' : 'contact', full, offline: draft.offline === true, hide: list(draft.hide),
+      ...draft, id: asText(draft.id) || newId(), name, brand: brandOf(draft), address: asText(draft.address), username: asText(draft.username), show: draft.show === 'leak' ? 'leak' : 'contact', full, offline: draft.offline === true, hide: list(draft.hide),
     };
   };
 
@@ -342,7 +439,9 @@
 
   const editPage = () => [
     element('h2', {}, draftIndex === undefined ? tr('Add a NAS', 'NAS hinzufügen') : tr('Edit NAS', 'NAS bearbeiten')),
-    loginField('address', tr('Address of the UGREEN NAS', 'Adresse des UGREEN NAS'), 'text', tr('For example 192.168.1.20', 'Zum Beispiel 192.168.1.20'), { inputmode: 'url' }),
+    searchBox(),
+    brandPicker(),
+    loginField('address', tr(`Address of the ${BRANDS[brandOf(draft)].label} NAS`, `Adresse des ${BRANDS[brandOf(draft)].label} NAS`), 'text', tr('For example 192.168.1.20', 'Zum Beispiel 192.168.1.20'), { inputmode: 'url' }),
     loginField('username', tr('User name', 'Benutzername'), 'text'),
     loginField('password', tr('Password', 'Passwort'), 'password'),
     accountHelp(),

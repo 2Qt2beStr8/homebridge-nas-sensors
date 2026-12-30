@@ -16,16 +16,16 @@
     <a href="https://github.com/2Qt2beStr8/homebridge-nas-sensors/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/@2qt2bestr8/homebridge-nas-sensors.svg?style=flat-square" alt="license"></a>
 </p>
 
-Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro. Synology und QNAP sind geplant. Es ist kostenlos und Open Source.
+Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro, von Synology mit DSM 7 und von QNAP mit QTS. Synology und QNAP sind bisher nur mit Beispieldaten getestet. Es ist kostenlos und Open Source.
 
 > [!NOTE]
-> Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. Rückmeldungen sind sehr willkommen.
+> Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. Synology und QNAP sind nur mit Beispieldaten getestet, Tester werden gesucht. Rückmeldungen sind sehr willkommen.
 
 <p align="center">
   <img src="how-it-works.de.svg" alt="Das Plugin läuft in Homebridge, liest dein NAS einmal pro Minute und zeigt die Werte in der Home-App." width="640">
 </p>
 
-**Inhalt:** [Wozu?](#wozu) · [Funktionen](#das-kann-das-plugin) · [Bald verfügbar](#bald-verfügbar) · [Voraussetzungen](#das-brauchst-du) · [Installation](#installation-schritt-für-schritt) · [In der Home-App](#das-erscheint-in-der-home-app) · [Normal oder kritisch](#normal-oder-kritisch) · [Mit Smart Sensors](#zusammen-mit-smart-sensors) · [Gut zu wissen](#gut-zu-wissen) · [Sicherheit](#sicherheit) · [Hilfe](#hilfe-bei-problemen) · [Teststand](#teststand) · [Roadmap](de/Roadmap.md)
+**Inhalt:** [Wozu?](#wozu) · [Funktionen](#das-kann-das-plugin) · [Bald verfügbar](#bald-verfügbar) · [Voraussetzungen](#das-brauchst-du) · [Installation](#installation-schritt-für-schritt) · [NAS suchen](#nas-suchen) · [In der Home-App](#das-erscheint-in-der-home-app) · [Normal oder kritisch](#normal-oder-kritisch) · [Mit Smart Sensors](#zusammen-mit-smart-sensors) · [Gut zu wissen](#gut-zu-wissen) · [Einstellungen](#einstellungen) · [Sicherheit](#sicherheit) · [Hilfe](#hilfe-bei-problemen) · [Teststand](#teststand) · [Roadmap](de/Roadmap.md)
 
 ## So sieht es aus
 
@@ -59,7 +59,6 @@ Diese Ideen sind geplant. Einen Termin gibt es nicht, und Pläne können sich ä
 
 | Idee | Was du davon hast |
 | --- | --- |
-| **Synology und QNAP** | Dieselben Werte für diese beiden Marken. |
 | **USV über das Netzwerk** | Ein Sensor, der einen Stromausfall meldet. |
 
 **Was fehlt dir?** [Schreib uns deinen Wunsch](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=feature-request.yml), gerne auf Deutsch. Das Formular dauert eine Minute. Gibt es deinen Wunsch [schon](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues?q=is%3Aissue+label%3Aenhancement)? Dann gib ihm einen 👍, damit wir sehen, was am wichtigsten ist.
@@ -68,14 +67,17 @@ Diese Ideen sind geplant. Einen Termin gibt es nicht, und Pläne können sich ä
 
 - ein laufendes **Homebridge**, Version 1.8 oder 2
 - **Node.js** 22 (ab 22.12), 24 oder 26
-- ein **NAS von UGREEN** mit UGOS Pro, zum Beispiel aus der DXP-Reihe
-- darauf ein **lokales Konto** mit Administratorrechten und ohne Zwei-Faktor-Anmeldung
+- ein **NAS von UGREEN** mit UGOS Pro (zum Beispiel aus der DXP-Reihe), von **Synology** mit DSM 7 oder von **QNAP** mit QTS
+- darauf ein **lokales Konto** ohne Zwei-Faktor-Anmeldung: bei UGREEN und Synology mit Administratorrechten, bei QNAP ein normales Konto mit der Rolle „System Monitoring“, kein Administrator
 
 ## Installation Schritt für Schritt
 
-1. Öffne die Weboberfläche deines NAS und lege unter **Systemsteuerung > Benutzerverwaltung** ein eigenes Konto nur für das Plugin an: einen lokalen Benutzer, zum Beispiel `homebridge`, mit einem langen Passwort, das du sonst nirgends benutzt. Mach ihn zum Administrator, denn UGOS zeigt die Werte nur Administratoren. Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.
+1. Öffne die Weboberfläche deines NAS und lege ein eigenes Konto nur für das Plugin an, mit einem langen Passwort, das du sonst nirgends benutzt. Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.
+   - **UGREEN:** unter **Systemsteuerung > Benutzerverwaltung** ein lokaler Benutzer, zum Beispiel `homebridge`. Mach ihn zum Administrator, denn UGOS zeigt die Werte nur Administratoren.
+   - **Synology:** unter **Systemsteuerung > Benutzer & Gruppe** ein Benutzer, zum Beispiel `homebridge`. Nimm ihn in die Gruppe `administrators` auf.
+   - **QNAP:** unter **Systemsteuerung > Berechtigungen > Benutzer** ein normaler Benutzer, zum Beispiel `homebridge`. Gib ihm die Rolle **System Monitoring** und mach ihn nicht zum Administrator.
 2. Öffne die Homebridge-Oberfläche, gehe zu **Plugins**, suche nach `@2qt2bestr8/homebridge-nas-sensors` und installiere das Plugin.
-3. Öffne die Einstellungen des Plugins und tippe auf **NAS hinzufügen**. Trage die Adresse ein, zum Beispiel `192.168.1.20`, und das neue Konto.
+3. Öffne die Einstellungen des Plugins und tippe auf **NAS hinzufügen**. Tippe auf **NAS suchen**, oder wähle die **Marke** und trage die Adresse ein, zum Beispiel `192.168.1.20`. Trage dann das neue Konto ein.
 4. Tippe auf **Verbindung testen**. Das Plugin zeigt alle Werte, die es gefunden hat. Nimm den Haken weg bei allem, was du nicht in der Home-App sehen willst.
 5. Tippe auf **Übernehmen**, dann unten auf **Speichern**, und starte Homebridge neu.
 6. Öffne in der Home-App die Einstellungen des Sensors **Problem** und schalte die **Mitteilungen** ein.
@@ -85,6 +87,15 @@ Die Einstellungsseite ist deutsch, wenn Homebridge auf Deutsch ist, sonst englis
 Empfohlen ist, das Plugin in einer eigenen [Child Bridge](https://github.com/homebridge/homebridge/wiki/Child-Bridges) laufen zu lassen, also in einem getrennten Prozess. Dann betrifft ein Neustart nur dieses Plugin. Eine Child Bridge musst du einmal in der Home-App hinzufügen.
 
 **Homebridge läuft auf dem NAS selbst, in Docker?** Nimm auch dann die Adresse des NAS in deinem Netzwerk, nicht `localhost`.
+
+## NAS suchen
+
+Der Knopf **NAS suchen** auf der Einstellungsseite sucht in deinem Netzwerk nach NAS von UGREEN, Synology und QNAP. Ein Treffer zeigt Marke und Adresse. Tippst du darauf, werden beide eingetragen.
+
+- **Nur auf Knopfdruck.** Das Plugin sucht nie von selbst.
+- **Nur in deinem eigenen Netzwerk:** in den privaten IPv4-Netzen des Rechners, auf dem Homebridge läuft, höchstens 254 Adressen pro Netz, ohne Docker-Netze. Es laufen höchstens 64 Anfragen gleichzeitig, und jede gibt nach einer Sekunde auf.
+- **Ohne Anmeldung:** Die Suche fragt nur den üblichen Port jeder Marke ab (UGREEN 9999, Synology 5000, QNAP 8080), mit einer einfachen Anfrage. Sie schickt keinen Benutzernamen und kein Passwort.
+- **Nichts gefunden?** Trag die Adresse von Hand ein. Läuft Homebridge in Docker, braucht der Container den Netzwerkmodus `host`, sonst sieht er nur das Netz von Docker.
 
 ## Das erscheint in der Home-App
 
@@ -121,30 +132,80 @@ Wählst du kritisch, gib dem NAS deshalb in der Home-App einen eigenen Raum, zum
 
 - **Abfragen:** Das Plugin liest das NAS einmal pro Minute.
 - **Kurze Pausen:** Antwortet das NAS nicht, bleiben die letzten Werte fünf Minuten lang stehen. Danach zeigt die Home-App „Keine Antwort“.
-- **Schlafende Festplatten:** UGOS nennt eventuell keine Temperatur, solange eine Festplatte schläft. Dann bleibt die letzte stehen.
+- **Schlafende Festplatten:** Das NAS nennt eventuell keine Temperatur, solange eine Festplatte schläft. Dann bleibt die letzte stehen.
 - **Eine neue Festplatte im selben Schacht** übernimmt den Sensor der alten, mit Raum und Automationen.
 - **Eine Festplatte oder ein Volume, das es nicht mehr gibt**, verschwindet beim nächsten Neustart von Homebridge.
 - **Mehrere Lüfter:** Die Drehzahl ist die des langsamsten Lüfters.
 - **Externe USB-Festplatten** bleiben außen vor, weil sie kommen und gehen.
-- **UGOS-Updates:** UGREEN hat keine offizielle Schnittstelle für andere Programme. Das Plugin nutzt die der Weboberfläche, und die kann sich mit einem Update ändern.
+- **Festplatten in einer Erweiterungseinheit** (Synology) bekommen die Nummer der Einheit in den Namen, zum Beispiel „Festplatte 1-2“.
+- **Dein bisheriges NAS:** Ein NAS ohne die Einstellung `brand` ist ein UGREEN NAS. Seine ID und seine Sensoren bleiben, wie sie waren. Räume und Automationen bleiben also erhalten.
+- **Updates des NAS:** UGREEN, Synology und QNAP haben keine offizielle Schnittstelle für andere Programme. Das Plugin nutzt die der Weboberflächen, und die können sich mit einem Update ändern.
 - **Homebridge auf dem NAS:** Dann kann das Plugin nicht melden, dass das NAS aus ist.
+
+## Einstellungen
+
+Die Einstellungsseite schreibt das für dich. Beispiel für die `config.json`:
+
+```json
+{
+  "platform": "NasSensors",
+  "name": "NAS Sensors",
+  "language": "de",
+  "devices": [
+    {
+      "id": "8cf55a16bc86",
+      "name": "DXP2800",
+      "brand": "ugreen",
+      "address": "192.168.1.20",
+      "username": "homebridge",
+      "password": "…",
+      "show": "contact",
+      "full": 90,
+      "offline": false,
+      "hide": ["volume:volume2"]
+    }
+  ]
+}
+```
+
+| Einstellung | Bedeutung |
+| --- | --- |
+| `brand` | `ugreen`, `synology` oder `qnap`. Fehlt sie, ist das NAS ein UGREEN NAS |
+| `address` | IP-Adresse oder Name des NAS. Ohne Port gilt der übliche Port der Marke (siehe unten). Ein Port, den du einträgst, hat Vorrang |
+| `show` | `contact` (normal) oder `leak` (kritisch) |
+| `full` | Ab diesem Prozentwert wird ein Volume gemeldet. `0` schaltet es ab |
+| `offline` | Auch melden, wenn das NAS 10 Minuten nicht antwortet |
+| `hide` | Werte, die nicht in der Home-App erscheinen |
+| `language` | `en` oder `de`, für die Namen der Sensoren |
+| `debug` | Mehr ins Log schreiben |
+
+Die üblichen Ports der Weboberfläche:
+
+| Marke | `http://` | `https://` |
+| --- | :---: | :---: |
+| UGREEN | 9999 | 9443 |
+| Synology | 5000 | 5001 |
+| QNAP | 8080 | 443 |
 
 ## Sicherheit
 
 - Das Plugin spricht nur mit deinem NAS, in deinem eigenen Netzwerk. Es liest nur Werte. Es schickt nichts ins Internet und sammelt keine Daten.
-- **Das Konto ist ein Administrator**, weil UGOS anderen die Werte nicht zeigt. Sein Passwort steht im Klartext in der `config.json` von Homebridge. Lege deshalb ein eigenes Konto nur für das Plugin an, nimm ein Passwort, das du sonst nirgends benutzt, und gib deine Sicherungen nicht weiter.
-- **Die Verbindung:** UGOS verschlüsselt das Passwort bei der Anmeldung, auch ohne HTTPS. Bei `https://` nimmt das Plugin das Zertifikat des NAS ungeprüft an, weil ein NAS es selbst ausstellt.
+- **Das Konto:** Bei UGREEN und Synology ist es ein Administrator, weil die Werte nur Administratoren gezeigt werden. Bei QNAP reicht ein normales Konto mit der Rolle „System Monitoring“. Das Passwort steht im Klartext in der `config.json` von Homebridge. Lege deshalb ein eigenes Konto nur für das Plugin an, nimm ein Passwort, das du sonst nirgends benutzt, und gib deine Sicherungen nicht weiter.
+- **Die Verbindung:** UGOS verschlüsselt das Passwort bei der Anmeldung, auch ohne HTTPS. Synology bekommt das Passwort im Rumpf der Anfrage, und QNAP will es in base64, das ist kein Schutz. Nimm bei diesen beiden deshalb `https://`, wenn es geht. Bei `https://` nimmt das Plugin das Zertifikat des NAS ungeprüft an, weil ein NAS es selbst ausstellt.
+- **Die Suche nach NAS** schickt keine Anmeldung und läuft nur, wenn du auf den Knopf tippst.
 - **Kein Ersatz für Sicherungen:** Eine Meldung kann ausbleiben, zum Beispiel ohne Strom oder Internet.
 
 ## Hilfe bei Problemen
 
 | Log | Was tun |
 | --- | --- |
-| `The NAS does not answer` | Ist das NAS an, und stimmt die Adresse? Der übliche Port ist 9999. |
-| `there is no UGREEN NAS with UGOS Pro` | Unter dieser Adresse antwortet etwas anderes. Adresse und Port prüfen. |
+| `The NAS does not answer` | Ist das NAS an, und stimmt die Adresse? Der übliche Port ist 9999 (UGREEN), 5000 (Synology) oder 8080 (QNAP). |
+| `there is no UGREEN NAS with UGOS Pro` | Unter dieser Adresse antwortet etwas anderes, oder die Marke stimmt nicht. Adresse, Port und Marke prüfen. |
+| `there is no Synology NAS with DSM` | Dasselbe für Synology. |
+| `there is no QNAP NAS with QTS` | Dasselbe für QNAP. |
 | `The NAS refused the user name or password` | In den Einstellungen des Plugins korrigieren. Nach mehreren falschen Versuchen sperrt das NAS dich eine Zeit lang aus. |
 | `This account uses two-factor authentication` | Für das Plugin ein Konto ohne Zwei-Faktor-Anmeldung anlegen. |
-| `This account may not read the values` | Das Konto muss ein Administrator sein. |
+| `This account may not read the values` | UGREEN und Synology: Das Konto muss ein Administrator sein. QNAP: Es braucht die Rolle „System Monitoring“. |
 
 **Fehlt ein Wert oder ist er falsch?** Öffne dein NAS auf der Einstellungsseite, dann **Fehlt ein Wert oder ist er falsch?** und **Bericht erstellen**. Der Bericht enthält die Antworten deines NAS ohne Seriennummern, Adressen und Namen von Personen. [Schick ihn mit diesem Formular](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-report.yml).
 
@@ -168,9 +229,11 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Werte in Smart Sensors | Ja, automatisch bei jeder Änderung |
 | Einstellungsseite in der echten Homebridge-Oberfläche: NAS anlegen, testen, ändern, löschen | Ja, automatisch bei jeder Änderung |
 | Echtes NAS von UGREEN und die Home-App | Noch nicht |
+| Synology (DSM 7) und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
+| NAS suchen | Nur mit nachgebauten NAS, noch nicht in einem echten Netzwerk |
 | USV | Noch nicht |
 
-Läuft das Plugin bei dir? [Schreib uns, was funktioniert](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml).
+Läuft das Plugin bei dir? [Schreib uns, was funktioniert](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Besonders mit einem NAS von Synology oder QNAP.
 
 ## Projekt unterstützen
 
