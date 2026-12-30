@@ -160,7 +160,7 @@ test('raw gives the answers as objects, not as XML', async t => {
 });
 
 test('raw leaves out a page that could not be read', async t => {
-  const { nas, qts } = await setup(t);
+  const { nas } = await setup(t);
   const raw = await nas.raw();
   assert.deepEqual(Object.keys(raw), ['system', 'volumes', 'notes']);
 });
