@@ -31,13 +31,11 @@ Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in A
 
 <p>
   <img src="images/de/found.png" alt="Einstellungsseite mit einem Beispiel-NAS: Der Verbindungstest zeigt alle Temperaturen, Festplatten und Volumes" width="300">
-  <img src="images/de/list.png" alt="Einstellungsseite mit einem Beispiel-NAS: Liste der NAS" width="300">
+  <img src="images/home/temperatures.png" alt="Apple Home mit den Temperatursensoren des NAS" width="300">
 </p>
 
-**In der Home-App**
-
 <p>
-  <img src="images/home/temperatures.png" alt="Apple Home mit den Temperatursensoren des NAS" width="300">
+  <img src="images/de/list.png" alt="Einstellungsseite mit einem Beispiel-NAS: Liste der NAS" width="300">
   <img src="images/home/used-space.png" alt="Apple Home mit dem belegten Speicher der NAS-Volumes" width="300">
 </p>
 
