@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.6
+
+- Search for NAS: UGREEN is asked on port 5002, too. A real DXP2800 used this port without its owner having chosen it. A NAS that answers on more than one port is listed once.
+- Search for NAS: a clearer message if nothing is found.
+
 ## 1.0.0-beta.5
 
 - Search for NAS: a NAS on which Homebridge itself runs is found now. Before, the search left out the address of its own computer.
