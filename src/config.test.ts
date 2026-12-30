@@ -24,8 +24,15 @@ test('uses defaults', () => {
   assert.deepEqual(problems, []);
   assert.equal(complete, true);
   assert.deepEqual(devices, [{
-    id: 'a1', name: 'NAS', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, offline: false, hide: new Set(),
+    id: 'a1', name: 'NAS', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', brand: 'ugreen', show: 'contact', full: 90, offline: false, hide: new Set(),
   }]);
+});
+
+test('selects each NAS manufacturer and keeps UGREEN as the old-config default', () => {
+  for (const [brand, expected] of [['synology', 'synology'], ['qnap', 'qnap'], ['ugreen', 'ugreen']] as const) {
+    assert.equal(readSettings({ devices: [{ ...nas, brand }] }).devices[0]?.brand, expected);
+  }
+  assert.equal(readSettings({ devices: [nas] }).devices[0]?.brand, 'ugreen');
 });
 
 test('reads all settings', () => {
