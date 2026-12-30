@@ -101,3 +101,19 @@ test('the temperature warning of the NAS is a cooling fault', () => {
   assert.deepEqual(status.faults, [{ key: 'cooling', text: 'The NAS reports a problem with the temperature' }]);
   assert.deepEqual(status.temperatures, [{ key: 'nas', name: 'NAS', celsius: 80 }]);
 });
+
+
+test('ignores external USB and eSATA disks but keeps internal and expansion-unit disks', () => {
+  const storage = {
+    disks: [
+      { id: 'sda', order: 1, status: 'normal', container: { type: 'internal' } },
+      { id: 'sdb', order: 2, status: 'normal', container: { type: 'usb' } },
+      { id: 'sdc', order: 3, status: 'normal', container: { type: 'esata' } },
+      { id: 'sdd', order: 4, status: 'normal', container: { type: 'expansion' } },
+    ],
+    volumes: [],
+    storagePools: [],
+  };
+  const status = toStatus({ info: INFO, storage }, 'en');
+  assert.deepEqual(status.drives?.map(({ key }) => key), ['drive-1', 'drive-4-4']);
+});
