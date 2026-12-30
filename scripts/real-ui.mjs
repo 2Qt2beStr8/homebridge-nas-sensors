@@ -90,6 +90,7 @@ try {
   await frame.getByText(tr('The NAS refused the user name or password.', 'Das NAS hat Benutzername oder Passwort abgelehnt.')).waitFor({ timeout: 30_000 });
   await picture('1-refused');
   await frame.locator('#password').fill(ugos.password);
+  await frame.locator('#verifyTls').check();
   await button('Test connection', 'Verbindung testen').click();
   await frame.getByText(tr('Connected: DXP2800', 'Verbunden: DXP2800')).waitFor({ timeout: 30_000 });
   await frame.getByText('Volume 2: ').waitFor();
@@ -118,6 +119,7 @@ try {
   const read = () => JSON.parse(readFileSync(configFile, 'utf8')).platforms.filter(item => item.platform === 'NasSensors');
   const [saved] = read();
   check(saved?.devices.length === 1 && saved.devices[0].hide.join() === 'volume:volume2', 'the NAS is saved');
+  check(saved.devices[0].verifyTls === true, 'HTTPS certificate verification is saved');
   check(saved.language === (german ? 'de' : 'en'), 'the language of the names is saved');
   check(readSettings(saved).problems.length === 0, 'the plugin can read the settings');
   check(problems.length === 0, 'no errors on the page');

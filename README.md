@@ -254,7 +254,7 @@ The usual ports of the web interface:
 
 - The plugin only talks to your NAS, in your own network. It only reads values. It sends nothing to the internet and collects no data.
 - **The account:** on UGREEN and Synology it is an administrator, because the values are only shown to administrators. On QNAP, a normal account with the role "System Monitoring" is enough. The password is stored in the `config.json` of Homebridge, in plain text. So create an account just for the plugin, use a password that you use nowhere else, and do not share your backups.
-- **The connection:** UGOS encrypts the password for the login, also without HTTPS. Synology gets the password in the body of the request, and QNAP wants it in base64, which is no protection. So use `https://` for these two if you can. With `https://`, the plugin accepts the certificate of the NAS without checking it, because a NAS makes its certificate itself.
+- **The connection:** UGOS encrypts the password for the login, also without HTTPS. Synology gets the password in the body of the request, and QNAP wants it in base64, which is no protection. So use `https://` for these two if you can. By default, the plugin accepts a NAS HTTPS certificate without checking it, to keep working with self-signed certificates. In each NAS settings page you can turn on **Verify the HTTPS certificate**. Do this only when the certificate is trusted by Node.js; for a self-signed certificate, add its issuing CA to Node.js' trust store first. When verification is off, a device on the network could impersonate your NAS.
 - **The search for NAS** sends no login, and only runs when you tap the button.
 - **Not a replacement for backups:** a message can fail to arrive, for example without power or internet.
 

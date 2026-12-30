@@ -76,11 +76,11 @@ export class LiveConnection {
   private heard = 0;
 
   /** Opens the connection. False if it is already open, or if the NAS does not want it. */
-  async open(url: URL, signal: AbortSignal): Promise<boolean> {
+  async open(url: URL, signal: AbortSignal, verifyTls = false): Promise<boolean> {
     if (this.socket) {
       return false;
     }
-    const socket = await connect(url, signal);
+    const socket = await connect(url, signal, verifyTls);
     if (!socket) {
       return false;
     }
@@ -135,11 +135,12 @@ export class LiveConnection {
   }
 }
 
-function connect(url: URL, signal: AbortSignal): Promise<Duplex | undefined> {
+function connect(url: URL, signal: AbortSignal, verifyTls: boolean): Promise<Duplex | undefined> {
   return new Promise(resolve => {
     const request = open(url, {
       signal,
       timeout: CONNECT_MS,
+      rejectUnauthorized: verifyTls,
       headers: {
         Connection: 'Upgrade',
         Upgrade: 'websocket',

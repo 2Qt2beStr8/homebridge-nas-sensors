@@ -46,7 +46,7 @@ test('uses defaults', () => {
   assert.deepEqual(problems, []);
   assert.equal(complete, true);
   assert.deepEqual(devices, [{
-    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, hotCpu: undefined, hotDrive: undefined, hotM2: undefined, offline: false, hide: new Set(),
+    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, hotCpu: undefined, hotDrive: undefined, hotM2: undefined, verifyTls: false, offline: false, hide: new Set(),
   }]);
 });
 
@@ -91,6 +91,12 @@ test('a limit outside 30 to 110 is off, and the log says so, but nothing else ch
     '"NAS": hotDrive has to be between 30 and 110, or 0 for off. The warning is off. Open it in the plugin settings.',
     '"NAS": hotM2 has to be between 30 and 110, or 0 for off. The warning is off. Open it in the plugin settings.',
   ]);
+});
+
+test('only enables HTTPS certificate verification when explicitly requested', () => {
+  assert.equal(readSettings({ devices: [nas] }).devices[0]?.verifyTls, false);
+  assert.equal(readSettings({ devices: [{ ...nas, verifyTls: true }] }).devices[0]?.verifyTls, true);
+  assert.equal(readSettings({ devices: [{ ...nas, verifyTls: 'true' }] }).devices[0]?.verifyTls, false);
 });
 
 test('reads all settings', () => {

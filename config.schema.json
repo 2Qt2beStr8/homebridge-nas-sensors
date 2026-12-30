@@ -70,6 +70,12 @@
                 "type": "password"
               }
             },
+            "verifyTls": {
+              "title": "Verify HTTPS certificate",
+              "type": "boolean",
+              "default": false,
+              "description": "Turn on only if the NAS certificate is trusted by Node.js. Self-signed certificates are not trusted by default."
+            },
             "show": {
               "title": "Message when there is a problem",
               "type": "string",
