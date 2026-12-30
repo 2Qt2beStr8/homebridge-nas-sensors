@@ -64,6 +64,8 @@ export class FakeQts {
   emptyLogin = false;
   /** No session is accepted, even a new one. */
   rejectSessions = false;
+  /** The volume page answers with status 500. */
+  breakVolumes = false;
   /** Not a NAS: the answer is a web page. */
   webPage = false;
   /** A QDocRoot, but nothing that makes sense. */
@@ -145,7 +147,7 @@ export class FakeQts {
       return this.breakDisks ? [500, `${HEAD}${AUTH}</QDocRoot>\n`] : [200, DISKS_XML];
     }
     if (page === VOLUMES_PATH) {
-      return [200, VOLUMES_XML];
+      return this.breakVolumes ? [500, `${HEAD}${AUTH}</QDocRoot>\\n`] : [200, VOLUMES_XML];
     }
     return [404, '<html>Not Found</html>'];
   }
