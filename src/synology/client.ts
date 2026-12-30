@@ -91,7 +91,7 @@ export class SynologyNas implements Nas {
     url.search = new URLSearchParams({ api, version, method }).toString();
     const body = new URLSearchParams({ api, version, method, ...extra }).toString();
     const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
-    return reply(await ask(url, { method: 'POST', headers, body, signal: this.stop.signal }));
+    return reply(await ask(url, { method: 'POST', headers, body, signal: this.stop.signal, rejectUnauthorized: this.login.verifyTls === true }));
   }
 
   private async get(page: Page): Promise<unknown> {
