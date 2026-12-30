@@ -7,7 +7,7 @@ body:
       value: |
         The settings page can create a report with the answers of your NAS: open your NAS there, then **Is a value missing or wrong?** and **Create report**. Serial numbers, addresses and names of people are left out.
 
-        **Please have a quick look at the report before you post it.** The names of your drives and volumes are in it.
+        **Please have a quick look at the report before you post it.** Standard drive and volume labels may be included; custom labels and free-form notes are anonymized.
 
         🇩🇪 Du darfst gerne auf Deutsch schreiben.
   - type: input
