@@ -28,15 +28,17 @@ const failsWith = (kind: Failure) => (error: unknown): boolean => {
   return true;
 };
 
-test('signs in and reads all values', async t => {
+test('reads an anonymized DXP2800 hardware snapshot, including both M.2 drives', async t => {
   const { nas, ugos } = await setup(t);
   const status = await nas.read();
   assert.equal(status.model, 'DXP2800');
   assert.equal(status.version, '1.22.1.0022');
-  assert.deepEqual(status.temperatures, [{ key: 'cpu', name: 'CPU', celsius: 45 }]);
-  assert.deepEqual(status.drives?.map(({ key, celsius, state }) => [key, celsius, state]), [['drive-1', 36, 'ok'], ['drive-2', 37, 'ok'], ['m2-1', 41, 'ok']]);
-  assert.deepEqual(status.volumes?.map(({ key, percent, state }) => [key, percent, state]), [['volume1', 47, 'ok'], ['volume2', 12.5, 'ok']]);
-  assert.equal(status.fanSpeed, 640);
+  assert.deepEqual(status.temperatures, [{ key: 'cpu', name: 'CPU', celsius: 58 }]);
+  assert.deepEqual(status.drives?.map(({ key, celsius, state }) => [key, celsius, state]), [
+    ['drive-1', 49, 'ok'], ['drive-2', 47, 'ok'], ['m2-1', 39, 'ok'], ['m2-2', 39, 'ok'],
+  ]);
+  assert.deepEqual(status.volumes?.map(({ key, percent, state }) => [key, percent, state]), [['volume1', 42, 'ok'], ['volume2', 27, 'ok']]);
+  assert.equal(status.fanSpeed, 865);
   assert.deepEqual(status.faults, []);
   assert.deepEqual(status.notes, []);
   assert.equal(ugos.logins, 1);
@@ -44,7 +46,7 @@ test('signs in and reads all values', async t => {
 
 test('gets the names in the language of the settings page', async t => {
   const { nas } = await setup(t, { language: 'de' });
-  assert.deepEqual((await nas.read()).drives?.map(({ name }) => name), ['Festplatte 1', 'Festplatte 2', 'M.2-Festplatte 1']);
+  assert.deepEqual((await nas.read()).drives?.map(({ name }) => name), ['Festplatte 1', 'Festplatte 2', 'M.2-Festplatte 1', 'M.2-Festplatte 2']);
 });
 
 test('only reads, and never the SMART pages that wake up drives', async t => {
@@ -102,7 +104,7 @@ test('a page that a firmware does not have does not stop the others', async t =>
   delete (ugos.pages as Record<string, unknown>)['/ugreen/v1/storage/pool/list'];
   const status = await nas.read();
   assert.equal(status.volumes, undefined);
-  assert.equal(status.drives?.length, 3);
+  assert.equal(status.drives?.length, 4);
   assert.deepEqual(status.notes, ['The page "pools" could not be read: The NAS answered with code 1003.']);
 });
 
