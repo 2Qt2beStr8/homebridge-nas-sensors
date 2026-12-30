@@ -49,7 +49,7 @@ function envelope(answer: Answer): Envelope | undefined {
 const notUgreen = (): NasError => new NasError('other-device', 'At this address, there is no UGREEN NAS with UGOS Pro.');
 
 /** A NAS may move the web interface to another port, but HTTPS must never be downgraded to HTTP. */
-function isAllowedRedirect(current: URL, target: URL): boolean {
+export function isAllowedRedirect(current: URL, target: URL): boolean {
   return (target.protocol === 'http:' || target.protocol === 'https:')
     && target.hostname === current.hostname
     && target.origin !== current.origin
