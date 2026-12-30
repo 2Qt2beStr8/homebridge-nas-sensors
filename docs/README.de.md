@@ -16,7 +16,7 @@
     <a href="https://github.com/2Qt2beStr8/homebridge-nas-sensors/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/@2qt2bestr8/homebridge-nas-sensors.svg?style=flat-square" alt="license"></a>
 </p>
 
-Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro. Synology und QNAP sind geplant. Es ist kostenlos und Open Source.
+Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es unterstützt NAS von UGREEN mit UGOS Pro, Synology mit DSM und QNAP mit QTS. QNAP-SMART-Daten werden bewusst nicht abgefragt, damit schlafende Festplatten nicht geweckt werden. Es ist kostenlos und Open Source.
 
 > [!NOTE]
 > Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. Rückmeldungen sind sehr willkommen.
@@ -59,7 +59,7 @@ Diese Ideen sind geplant. Einen Termin gibt es nicht, und Pläne können sich ä
 
 | Idee | Was du davon hast |
 | --- | --- |
-| **Synology und QNAP** | Dieselben Werte für diese beiden Marken. |
+| **Mehr QNAP-Festplattenwerte ohne SMART-Abfrage** | Gesundheitszustand und Temperatur, sofern eine sichere Schnittstelle nachgewiesen werden kann. |
 | **USV über das Netzwerk** | Ein Sensor, der einen Stromausfall meldet. |
 
 **Was fehlt dir?** [Schreib uns deinen Wunsch](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=feature-request.yml), gerne auf Deutsch. Das Formular dauert eine Minute. Gibt es deinen Wunsch [schon](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues?q=is%3Aissue+label%3Aenhancement)? Dann gib ihm einen 👍, damit wir sehen, was am wichtigsten ist.
@@ -68,14 +68,14 @@ Diese Ideen sind geplant. Einen Termin gibt es nicht, und Pläne können sich ä
 
 - ein laufendes **Homebridge**, Version 1.8 oder 2
 - **Node.js** 22 (ab 22.12), 24 oder 26
-- ein **NAS von UGREEN** mit UGOS Pro, zum Beispiel aus der DXP-Reihe
+- ein NAS von **UGREEN** mit UGOS Pro, **Synology** mit DSM oder **QNAP** mit QTS
 - darauf ein **lokales Konto** mit Administratorrechten und ohne Zwei-Faktor-Anmeldung
 
 ## Installation Schritt für Schritt
 
-1. Öffne die Weboberfläche deines NAS und lege unter **Systemsteuerung > Benutzerverwaltung** ein eigenes Konto nur für das Plugin an: einen lokalen Benutzer, zum Beispiel `homebridge`, mit einem langen Passwort, das du sonst nirgends benutzt. Mach ihn zum Administrator, denn UGOS zeigt die Werte nur Administratoren. Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.
+1. Öffne die Weboberfläche deines NAS und lege ein eigenes lokales Konto nur für das Plugin an, zum Beispiel `homebridge`, mit einem langen Passwort, das du sonst nirgends benutzt. Gib ihm die nötigen Rechte zum Lesen der System- und Speicherinformationen. Lass die Zwei-Faktor-Anmeldung für dieses Konto aus.
 2. Öffne die Homebridge-Oberfläche, gehe zu **Plugins**, suche nach `@2qt2bestr8/homebridge-nas-sensors` und installiere das Plugin.
-3. Öffne die Einstellungen des Plugins und tippe auf **NAS hinzufügen**. Trage die Adresse ein, zum Beispiel `192.168.1.20`, und das neue Konto.
+3. Öffne die Einstellungen des Plugins und tippe auf **NAS hinzufügen**. Wähle den Hersteller (UGREEN, Synology oder QNAP), trage die Adresse ein, zum Beispiel `192.168.1.20`, und das neue Konto.
 4. Tippe auf **Verbindung testen**. Das Plugin zeigt alle Werte, die es gefunden hat. Nimm den Haken weg bei allem, was du nicht in der Home-App sehen willst.
 5. Tippe auf **Übernehmen**, dann unten auf **Speichern**, und starte Homebridge neu.
 6. Öffne in der Home-App die Einstellungen des Sensors **Problem** und schalte die **Mitteilungen** ein.
@@ -121,7 +121,7 @@ Wählst du kritisch, gib dem NAS deshalb in der Home-App einen eigenen Raum, zum
 
 - **Abfragen:** Das Plugin liest das NAS einmal pro Minute.
 - **Kurze Pausen:** Antwortet das NAS nicht, bleiben die letzten Werte fünf Minuten lang stehen. Danach zeigt die Home-App „Keine Antwort“.
-- **Schlafende Festplatten:** UGOS nennt eventuell keine Temperatur, solange eine Festplatte schläft. Dann bleibt die letzte stehen.
+- **Schlafende Festplatten:** SMART-Abfragen werden bewusst vermieden. Deshalb zeigt QNAP derzeit keine Festplatten-Details; bei DSM und UGOS werden die Speicherinformationen über Nicht-SMART-Schnittstellen gelesen.
 - **Eine neue Festplatte im selben Schacht** übernimmt den Sensor der alten, mit Raum und Automationen.
 - **Eine Festplatte oder ein Volume, das es nicht mehr gibt**, verschwindet beim nächsten Neustart von Homebridge.
 - **Mehrere Lüfter:** Die Drehzahl ist die des langsamsten Lüfters.
@@ -167,7 +167,7 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Echte Homebridge 2 mit nachgebautem NAS: Werte, Probleme, Neustart | Ja, automatisch bei jeder Änderung |
 | Werte in Smart Sensors | Ja, automatisch bei jeder Änderung |
 | Einstellungsseite in der echten Homebridge-Oberfläche: NAS anlegen, testen, ändern, löschen | Ja, automatisch bei jeder Änderung |
-| Echtes NAS von UGREEN und die Home-App | Noch nicht |
+| Echtes UGREEN-, Synology- oder QNAP-NAS und die Home-App | Noch nicht |
 | USV | Noch nicht |
 
 Läuft das Plugin bei dir? [Schreib uns, was funktioniert](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml).
