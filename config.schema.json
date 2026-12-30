@@ -94,6 +94,21 @@
               "type": "number",
               "description": "The default is 90. With 0, a full volume is never reported."
             },
+            "hotCpu": {
+              "title": "Report as too hot from: CPU and system (°C)",
+              "type": "number",
+              "description": "From 30 to 110. The temperature has to be too high for 10 minutes without a break, and the problem ends 3 °C below the limit. Empty or 0 turns it off. A new NAS starts with 90."
+            },
+            "hotDrive": {
+              "title": "Report as too hot from: hard drives and SATA SSDs (°C)",
+              "type": "number",
+              "description": "From 30 to 110. Empty or 0 turns it off. A new NAS starts with 55."
+            },
+            "hotM2": {
+              "title": "Report as too hot from: M.2 drives (°C)",
+              "type": "number",
+              "description": "From 30 to 110. Empty or 0 turns it off. A new NAS starts with 75."
+            },
             "offline": {
               "title": "Also report when the NAS does not answer for 10 minutes",
               "type": "boolean",

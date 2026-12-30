@@ -41,7 +41,7 @@ A NAS usually stands in a corner and beeps when a drive fails. If nobody is ther
 
 | Value | In the Home app |
 | --- | --- |
-| **Problem** | One sensor that turns on when the NAS reports a problem with a drive, a volume, the fan or its temperature, or when a volume is almost full |
+| **Problem** | One sensor that turns on when the NAS reports a problem with a drive, a volume, the fan or its temperature, when a temperature stays too high (if you set a limit), or when a volume is almost full |
 | **Temperature** of the NAS and of every drive, also M.2 | Temperature sensors |
 | **Used space** of every volume | Humidity sensors that show the used space in percent |
 | **UPS** at the NAS | A battery with its charge |
@@ -49,7 +49,7 @@ A NAS usually stands in a corner and beeps when a drive fails. If nobody is ther
 
 - **Only reads:** the plugin never changes anything on your NAS.
 - **Lets drives sleep:** it leaves out the SMART queries, because they wake up sleeping drives.
-- **No false alarms:** a problem has to be there in two readings, and a restart of Homebridge does not report it twice.
+- **No false alarms:** a problem has to be there in two readings, a too high temperature for 10 minutes, and a restart of Homebridge does not report it twice.
 - **No cloud:** everything stays in your network.
 
 ## Coming soon
@@ -82,6 +82,7 @@ These ideas are planned. There is no date, and plans can change.
 - [Setup](#setup)
 - [Search for NAS](#search-for-nas)
 - [What appears in the Home app](#what-appears-in-the-home-app)
+- [Too hot](#too-hot)
 - [Normal or critical](#normal-or-critical)
 - [With Smart Sensors](#with-smart-sensors)
 - [Good to know](#good-to-know)
@@ -139,12 +140,30 @@ Every NAS is one accessory with several sensors. In the settings of the accessor
 - the NAS reports a warning or a failure of a drive,
 - a volume or its storage pool has a problem or is being rebuilt,
 - the NAS reports a problem with the fan or the temperature,
+- a temperature has been too high for 10 minutes without a break, if you have set a limit (see [Too hot](#too-hot)),
 - a volume is almost full. The limit is 90 % and can be changed or turned off,
 - the NAS has not answered for 10 minutes, if you have turned that on.
 
 The Homebridge log says what it is. If another problem appears while the sensor is on, it turns off for five seconds, so that you get a new notification.
 
 **Used space** appears as a humidity sensor, because HomeKit has no type for it. The number is the used space in percent. If that bothers you, untick the volumes. The problem sensor still watches them.
+
+## Too hot
+
+Under **Report as too hot from**, you set a limit in °C for three groups of values. The sensor "Problem" turns on when a temperature stays at or above its limit.
+
+| Setting | Which temperatures | New NAS starts with |
+| --- | --- | --- |
+| `hotCpu` | CPU and system, which means all temperatures of the NAS itself | 90 °C |
+| `hotDrive` | Hard drives and SATA SSDs | 55 °C |
+| `hotM2` | M.2 drives, whose key starts with `m2-` | 75 °C |
+
+- **Allowed:** 30 to 110. Empty or 0 turns a limit off. A NAS from before these settings has no limits, so nothing changes for it until you set them.
+- **10 minutes without a break:** a short peak does not trigger anything. Because a problem also has to be there in two readings, the message comes about 11 minutes after the temperature first went too high. If the NAS does not answer in between, the 10 minutes start again.
+- **It ends 3 °C below the limit:** with a limit of 55 °C, the problem ends at 52 °C or less.
+- **Hidden values count:** a value that you hid in the Home app is still watched.
+- **Missing values change nothing:** if a temperature could not be read, for example because a drive sleeps, the state stays as it was. A restart of Homebridge during a warning does not send it again.
+- **Log:** for example `Drive 1: 57 °C, too hot`. On a German setup, `Festplatte 1: 57 °C, zu heiß`.
 
 ## Normal or critical
 
@@ -192,6 +211,9 @@ The settings page writes this for you. Example for `config.json`:
       "password": "…",
       "show": "contact",
       "full": 90,
+      "hotCpu": 90,
+      "hotDrive": 55,
+      "hotM2": 75,
       "offline": false,
       "hide": ["volume:volume2"]
     }
@@ -205,6 +227,9 @@ The settings page writes this for you. Example for `config.json`:
 | `address` | IP address or name of the NAS. Without a port, the usual one of the brand is used (see below). A port that you enter wins |
 | `show` | `contact` (normal) or `leak` (critical) |
 | `full` | A volume is reported from this percentage. `0` turns it off |
+| `hotCpu` | A temperature of the NAS itself (CPU, system) is reported as too hot from this value, in °C. 30 to 110. Missing or `0` turns it off |
+| `hotDrive` | The same for hard drives and SATA SSDs |
+| `hotM2` | The same for M.2 drives |
 | `offline` | Also report when the NAS does not answer for 10 minutes |
 | `hide` | Values that do not appear in the Home app |
 | `language` | `en` or `de`, for the names of the sensors |
@@ -237,6 +262,7 @@ The usual ports of the web interface:
 | `The NAS refused the user name or password` | Correct it in the plugin settings. After several wrong attempts, the NAS locks you out for a while. |
 | `This account uses two-factor authentication` | Create an account without it for the plugin. |
 | `This account may not read the values` | UGREEN and Synology: the account has to be an administrator. QNAP: it needs the role "System Monitoring". |
+| `hotCpu has to be between 30 and 110` | The limit is outside the allowed range. The warning is off until you correct it in the plugin settings. The same for `hotDrive` and `hotM2`. |
 
 **Is a value missing or wrong?** Open your NAS on the settings page, then **Is a value missing or wrong?** and **Create report**. The report has the answers of your NAS without serial numbers, addresses and names of people. [Send it with this form](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-report.yml).
 
@@ -248,6 +274,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 - Accounts with two-factor authentication do not work.
 - If Homebridge runs on the NAS itself, it cannot report that the NAS is off.
 - The words of a notification come from Apple Home.
+- The limit for M.2 drives only applies to drives whose key starts with `m2-`. A drive with another key is judged by the limit for hard drives.
 
 ## Testing status
 
@@ -260,6 +287,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Real UGREEN NAS and the Home app | Not yet |
 | Synology (DSM 7) and QNAP (QTS) | Only tested with sample data, testers wanted |
 | Search for NAS | Only with simulated NAS, not yet on a real network |
+| Warning for too high temperatures | Only with simulated values, not yet on a real NAS |
 | UPS | Not yet |
 
 Does it work for you? [Tell us what works](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Especially with a Synology or QNAP NAS.

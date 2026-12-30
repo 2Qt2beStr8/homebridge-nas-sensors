@@ -7,12 +7,15 @@
   #app li { margin: 0 0 .35rem; }
   #app .btn { min-height: 2.75rem; margin: 0; white-space: normal; overflow-wrap: anywhere; }
   #app input, #app select { font-size: 16px; min-height: 2.75rem; }
+  #app fieldset { border: 0; padding: 0; min-width: 0; }
+  #app legend { float: none; width: 100%; font-size: 1rem; font-weight: 600; margin: 0 0 .3rem; padding: 0; }
   .ns-card { border: 1px solid var(--line); border-radius: .75rem; padding: .9rem; margin: 0 0 .75rem; }
   .ns-soft { background: var(--soft); }
   .ns-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
   .ns-row.ns-end { margin-top: .75rem; }
   .ns-grow { flex: 1 1 8rem; min-width: 0; }
   .ns-field { margin: 0 0 1.1rem; }
+  .ns-field .ns-field { margin: 0 0 .6rem; }
   .ns-field > label:not(.ns-check), .ns-label { display: block; font-weight: 600; margin: 0 0 .3rem; }
   .ns-help { font-size: .9rem; margin: .3rem 0 0; overflow-wrap: anywhere; }
   .ns-unit { min-width: 2.5rem; }
@@ -21,6 +24,7 @@
   .ns-check input { width: 1.35rem; height: 1.35rem; min-height: 0 !important; flex: none; margin: 0; }
   .ns-check span { min-width: 0; }
   .ns-field input.form-control, .ns-field select { width: 100%; }
+  .ns-field input.ns-number { width: 7rem; }
   .ns-note { border-left: 4px solid currentColor; padding: .5rem .75rem; margin: 0 0 1rem; background: var(--soft); overflow-wrap: anywhere; }
   .ns-note:empty { display: none; }
   .ns-hit { display: block; width: 100%; margin: .4rem 0 0 !important; text-align: left; }
@@ -45,9 +49,20 @@
   };
   const brandOf = device => Object.hasOwn(BRANDS, device?.brand) ? device.brand : 'ugreen';
 
+  /** The limits for too high temperatures. A new NAS starts with these. Empty or 0 is off. */
+  const HOT_DEFAULTS = { hotCpu: 90, hotDrive: 55, hotM2: 75 };
+  const HOT_MIN = 30;
+  const HOT_MAX = 110;
+
   /** German if the web interface of Homebridge is shown in German, English for every other language. */
   let german = false;
   const tr = (english, deutsch) => german ? deutsch : english;
+
+  const HOT_FIELDS = () => [
+    ['hotCpu', tr('CPU and system', 'CPU und System')],
+    ['hotDrive', tr('Hard drives and SATA SSDs', 'Festplatten und SATA-SSDs')],
+    ['hotM2', tr('M.2 drives', 'M.2-Laufwerke')],
+  ];
 
   /** Settings of this plugin. */
   let block = {};
@@ -264,7 +279,7 @@
     element('div', { className: 'ns-note', role: 'status' }, message),
     ...block.devices.length === 0 ? [element('div', { className: 'ns-card ns-soft' }, tr('No NAS yet.', 'Noch kein NAS.'))] : block.devices.map(deviceCard),
     element('div', { className: 'ns-field' },
-      button(tr('Add a NAS', 'NAS hinzufügen'), () => edit({ id: newId(), name: freeName('NAS'), brand: 'ugreen', address: '', username: '', password: '', show: 'contact', full: 90, offline: false, hide: [] }), 'primary')),
+      button(tr('Add a NAS', 'NAS hinzufügen'), () => edit({ id: newId(), name: freeName('NAS'), brand: 'ugreen', address: '', username: '', password: '', show: 'contact', full: 90, ...HOT_DEFAULTS, offline: false, hide: [] }), 'primary')),
     element('details', {},
       element('summary', {}, tr('More settings', 'Weitere Einstellungen')),
       element('label', { className: 'ns-check' },
@@ -407,6 +422,15 @@
       element('div', { className: 'ns-row' }, button(tr('Copy', 'Kopieren'), event => void copyReport(event)), link(tr('Send it on GitHub', 'Auf GitHub schicken'), `${ISSUES}nas-report.yml`)),
     ]);
 
+  /** Empty or 0 is off. Anything else has to be between 30 and 110. */
+  const readHot = value => {
+    const entered = asText(value);
+    const limit = entered === '' ? 0 : parse(entered);
+    return limit !== undefined && (limit === 0 || (limit >= HOT_MIN && limit <= HOT_MAX)) ? limit : undefined;
+  };
+  /** What the field shows: a limit of 0, or none, is an empty field. */
+  const hotText = value => asText(value) === '0' ? '' : asText(value);
+
   /** The NAS as it is saved, or a text that says what is missing. */
   const finish = () => {
     const name = plain(asText(draft.name));
@@ -417,8 +441,14 @@
     if (block.devices.some((device, index) => index !== draftIndex && device?.name === name)) return tr('There is already a NAS with this name.', 'Es gibt schon ein NAS mit diesem Namen.');
     const full = asText(draft.full) === '' ? 0 : parse(draft.full);
     if (full === undefined || full < 0 || full > 100) return tr('Enter a percentage between 1 and 100, or leave the field empty.', 'Trage eine Prozentzahl zwischen 1 und 100 ein, oder lass das Feld leer.');
+    const hot = {};
+    for (const [key, label] of HOT_FIELDS()) {
+      const limit = readHot(draft[key]);
+      if (limit === undefined) return `${label}: ${tr(`Enter a temperature between ${HOT_MIN} and ${HOT_MAX} °C, or leave the field empty.`, `Trage eine Temperatur zwischen ${HOT_MIN} und ${HOT_MAX} °C ein, oder lass das Feld leer.`)}`;
+      hot[key] = limit;
+    }
     return {
-      ...draft, id: asText(draft.id) || newId(), name, brand: brandOf(draft), address: asText(draft.address), username: asText(draft.username), show: draft.show === 'leak' ? 'leak' : 'contact', full, offline: draft.offline === true, hide: list(draft.hide),
+      ...draft, id: asText(draft.id) || newId(), name, brand: brandOf(draft), address: asText(draft.address), username: asText(draft.username), show: draft.show === 'leak' ? 'leak' : 'contact', full, ...hot, offline: draft.offline === true, hide: list(draft.hide),
     };
   };
 
@@ -436,6 +466,16 @@
     message = tr(`Done: ${result.name}. Now tap Save at the bottom and restart Homebridge.`, `Übernommen: ${result.name}. Tippe jetzt unten auf Speichern und starte Homebridge neu.`);
     leave();
   };
+
+  /** Three limits in °C. Empty is off. */
+  const hotBox = () => element('fieldset', { className: 'ns-field' },
+    element('legend', {}, tr('Report as too hot from', 'Zu heiß melden ab')),
+    ...HOT_FIELDS().map(([key, label]) => element('div', { className: 'ns-field' },
+      element('label', { for: key }, label),
+      element('div', { className: 'ns-row' },
+        element('input', { id: key, className: 'form-control ns-number', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: hotText(draft[key]), on: { input: event => { draft[key] = event.target.value; } } }),
+        element('span', { className: 'ns-unit' }, '°C')))),
+    element('div', { className: 'ns-help' }, tr(`From ${HOT_MIN} to ${HOT_MAX}. The warning comes when the temperature has been too high for 10 minutes without a break, and it ends 3 °C below the limit. Leave a field empty to turn it off.`, `Von ${HOT_MIN} bis ${HOT_MAX}. Die Warnung kommt, wenn die Temperatur 10 Minuten lang ohne Unterbrechung zu hoch war, und endet 3 °C unter dem Grenzwert. Lass ein Feld leer, um sie abzuschalten.`)));
 
   const editPage = () => [
     element('h2', {}, draftIndex === undefined ? tr('Add a NAS', 'NAS hinzufügen') : tr('Edit NAS', 'NAS bearbeiten')),
@@ -461,6 +501,7 @@
         element('input', { id: 'full', className: 'form-control ns-number', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: draft.full === undefined ? 90 : draft.full === 0 ? '' : draft.full, on: { input: event => { draft.full = event.target.value; } } }),
         element('span', { className: 'ns-unit' }, '%')),
       element('div', { className: 'ns-help' }, tr('Leave it empty if you do not want this message.', 'Leer lassen, wenn du diese Meldung nicht möchtest.'))),
+    hotBox(),
     element('div', { className: 'ns-field' },
       element('label', { className: 'ns-check' },
         element('input', { type: 'checkbox', id: 'offline', checked: draft.offline === true, on: { change: event => { draft.offline = event.target.checked; } } }),
