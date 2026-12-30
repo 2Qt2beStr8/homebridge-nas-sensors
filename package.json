@@ -1,8 +1,8 @@
 {
   "name": "@2qt2bestr8/homebridge-nas-sensors",
   "displayName": "NAS Sensors",
-  "version": "1.0.0-beta.1",
-  "description": "Homebridge plugin that shows your NAS in Apple Home: temperatures, drives, used space, fan and UPS, with a notification when something is wrong. For UGREEN; Synology and QNAP are planned.",
+  "version": "1.0.0-beta.2",
+  "description": "Homebridge plugin for UGREEN UGOS Pro, Synology DSM and QNAP QTS NAS sensors.",
   "license": "MIT",
   "author": "2Qt2beStr8",
   "type": "module",
@@ -33,7 +33,11 @@
     "storage",
     "raid",
     "disk",
-    "ups"
+    "ups",
+    "synology",
+    "dsm",
+    "qnap",
+    "qts"
   ],
   "engines": {
     "node": "^22.12.0 || ^24.0.0 || ^26.0.0",
