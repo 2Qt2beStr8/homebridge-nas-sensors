@@ -64,7 +64,10 @@ function drives(value: unknown, language: Language, notes: string[]): Drive[] | 
   }
   let m2 = 0;
   const used = new Set<string>();
-  return (value as unknown[]).map(record).map((disk, index): Drive => {
+  return (value as unknown[]).map(record).filter(disk => {
+    const kind = text(record(disk['container'])['type'])?.toLowerCase();
+    return kind !== 'usb' && kind !== 'esata';
+  }).map((disk, index): Drive => {
     const isM2 = /nvme/i.test(text(disk['id']) ?? '') || /nvme|m\.?2/i.test(text(disk['diskType']) ?? '');
     const slot = isM2 ? ++m2 : number(disk['order']) ?? index + 1;
     // A drive in an expansion unit has the number of the unit in front of its slot.
