@@ -12,9 +12,13 @@ This beta includes security and privacy improvements after beta.2.
 
 The UGREEN redirect protection has automated regression coverage. UGREEN remains the primary supported and hardware-tested platform. Synology and QNAP are supported in the code, but still need testing on real devices; do not treat simulated/sample-data tests as hardware validation.
 
+**Release correction:** The GitHub tag `v1.0.0-beta.2` was accidentally created from a pre-integration branch rather than from the merged `main` history. Its source commit does not contain the multi-vendor integration from PR #4, even though the beta.2 release workflow completed and staged a package from that tag. The public npm publication and contents of that staged package have not been independently verified. Use `v1.0.0-beta.3` or newer for the complete UGREEN, Synology and QNAP integration. Beta.3 is based on the correctly merged code.
+
 ## 1.0.0-beta.2
 
-The plugin has now been tested on a real UGREEN DXP2800 with UGOS Pro 1.22.1, with the values and the Home app. Synology and QNAP join UGREEN. The new brands have only been tested with sample answers of real devices and a simulated NAS, not yet with a real Synology or QNAP NAS and the Home app. Testers are wanted.
+**Known release-tag mistake:** `v1.0.0-beta.2` points to a pre-integration branch and does not contain the merged multi-vendor implementation from PR #4. The release workflow staged a package from that commit, but this repository audit did not establish whether that staged package was subsequently published to the public npm registry. For the complete multi-vendor implementation, install `1.0.0-beta.3` or newer.
+
+The plugin had been tested on a real UGREEN DXP2800 with UGOS Pro 1.22.1, with the values and the Home app. Synology and QNAP were added in the merged source history, but have only been tested with sample answers and simulated NAS devices, not yet with real Synology or QNAP hardware and the Home app. Testers are wanted.
 
 - Synology NAS with DSM 7 and QNAP NAS with QTS: temperatures, drives, used space, fan and the problem sensor.
 - New setting `brand` for every NAS: `ugreen`, `synology` or `qnap`. Without it, a NAS is a UGREEN NAS, so existing settings, IDs and sensors keep working, with their rooms and automations.
