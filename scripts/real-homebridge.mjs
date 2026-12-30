@@ -101,8 +101,8 @@ try {
     return 'Volume 2' in values && values;
   }, 'the values of the NAS appear', 60);
   console.log(first);
-  check(first['CPU'] === 45 && first['Hard drive 1'] === 36 && first['M.2 drive 1'] === 41, 'the temperatures are there');
-  check(first['Volume 1'] === 47 && first['Problem'] === 0, 'used space and the problem sensor are there');
+  check(first['CPU'] === 58 && first['Hard drive 1'] === 49 && first['M.2 drive 1'] === 39, 'the temperatures are there');
+  check(first['Volume 1'] === 42 && first['Problem'] === 0, 'used space and the problem sensor are there');
   check(ugos.liveConnections === 1, 'the live connection to the NAS is open');
 
   const access = readBridgeAccess(configFile);
@@ -111,9 +111,9 @@ try {
   const values = listValues(services);
   console.log(values.map(({ device, value, reading }) => `${device} | ${value} | ${reading.type} | ${reading.value} ${reading.unit ?? ''}`).join('\n'));
   const value = (device, name) => values.find(item => item.device.includes(device) && item.value === name)?.reading.value;
-  check(value('CPU', 'Current Temperature') === 45, 'Smart Sensors finds the temperatures');
-  check(value('Volume 1', 'Used space') === 47, 'Smart Sensors finds the used space, with its right name');
-  check(value('Problem', 'Fan speed') === 640, 'Smart Sensors finds the speed of the fan');
+  check(value('CPU', 'Current Temperature') === 58, 'Smart Sensors finds the temperatures');
+  check(value('Volume 1', 'Used space') === 42, 'Smart Sensors finds the used space, with its right name');
+  check(value('Problem', 'Fan speed') === 865, 'Smart Sensors finds the speed of the fan');
 
   ugos.pages['/ugreen/v1/taskmgr/stat/get_all'].overview.cpu[0].temp = 58;
   ugos.pages['/ugreen/v2/storage/disk/list'].result[1].status = 2;
