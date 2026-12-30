@@ -152,7 +152,7 @@ export class FakeUgos {
   private upgrade(request: IncomingMessage, socket: Duplex): void {
     const token = new URL(request.url ?? '/', this.address).searchParams.get('token');
     if (token === null || !this.tokens.has(token)) {
-      socket.end('HTTP/1.1 401 Unauthorized\\r\\nContent-Length: 0\\r\\n\\r\\n');
+      socket.end('HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n');
       return;
     }
     this.liveConnections += 1;
@@ -160,7 +160,7 @@ export class FakeUgos {
     socket.on('close', () => this.sockets.delete(socket));
     socket.on('error', () => undefined);
     const accept = createHash('sha1').update(`${request.headers['sec-websocket-key'] ?? ''}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
-    socket.write(`HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: ${accept}\\r\\n\\r\\n`);
+    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
     let waiting = Buffer.alloc(0);
     socket.on('data', (chunk: Buffer) => {
       waiting = Buffer.concat([waiting, chunk]);
