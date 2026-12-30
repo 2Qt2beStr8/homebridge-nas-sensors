@@ -80,7 +80,7 @@ function place(hd: string, index: number, language: Language, notes: string[], m
     return { key: `drive-${id}`, name: `${nameOf('drive', language)} ${id}` };
   }
   if (/m\.?2|nvme/i.test(hd)) {
-    return { key: `m2-${m2}`, name: `${language === 'de' ? 'M.2-Festplatte' : 'M.2 drive'} ${m2}` };
+    return { key: `m2-${m2}`, name: `M.2 SSD ${m2}` };
   }
   notes.push(`The drive "${hd}" has no slot number that the plugin knows.`);
   return { key: `drive-${index + 1}`, name: `${nameOf('drive', language)} ${index + 1}` };
