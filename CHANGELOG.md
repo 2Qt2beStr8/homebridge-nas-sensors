@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.5
+
+- Search for NAS: a NAS on which Homebridge itself runs is found now. Before, the search left out the address of its own computer.
+- Search for NAS: a port that is already in the address field is asked too, for the chosen brand. The message without a hit says how to do that.
+
 ## 1.0.0-beta.4
 
 - M.2 drives use the same Home app names on every NAS brand and in both languages: `M.2 SSD 1`, `M.2 SSD 2`, and so on. NAS-provided labels no longer override these names. Existing accessory keys such as `m2-1` remain unchanged, and names assigned by users in the Home app are preserved.

@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 import type { NetworkInterfaceInfo } from 'node:os';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
-import { candidates, discover, makeProbe } from './discover.js';
+import { candidates, discover, makeProbe, typedPort } from './discover.js';
 import type { Probe } from './discover.js';
 import { FakeDsm } from './testing/fake-dsm.js';
 import { FakeQts } from './testing/fake-qts.js';
@@ -92,15 +92,16 @@ test('at most 64 requests run at the same time', async () => {
 
 test('the addresses come from private networks of the own interfaces, at most 254 per network', () => {
   const home = candidates({ eth0: [nic('192.168.1.20', '255.255.255.0')] });
-  assert.equal(home.length, 253);
-  assert.deepEqual([home[0], home.at(-1), home.includes('192.168.1.20'), home.includes('192.168.1.0'), home.includes('192.168.1.255')], ['192.168.1.1', '192.168.1.254', false, false, false]);
+  assert.equal(home.length, 254);
+  // The own address is asked too, because Homebridge often runs on the NAS itself.
+  assert.deepEqual([home[0], home.at(-1), home.includes('192.168.1.20'), home.includes('192.168.1.0'), home.includes('192.168.1.255')], ['192.168.1.1', '192.168.1.254', true, false, false]);
   const wide = candidates({ eth0: [nic('192.168.5.9', '255.255.0.0')] });
-  assert.equal(wide.length, 253);
+  assert.equal(wide.length, 254);
   assert.ok(wide.every(address => address.startsWith('192.168.5.')));
   const small = candidates({ eth0: [nic('10.0.0.70', '255.255.255.192')] });
-  assert.equal(small.length, 61);
+  assert.equal(small.length, 62);
   assert.deepEqual([small[0], small.at(-1)], ['10.0.0.65', '10.0.0.126']);
-  assert.equal(candidates({ eth0: [nic('172.20.0.5', '255.255.0.0')] }).length, 253);
+  assert.equal(candidates({ eth0: [nic('172.20.0.5', '255.255.0.0')] }).length, 254);
   assert.equal(candidates({ eth0: [nic('192.168.1.20', '255.255.255.0')], wlan0: [nic('192.168.1.21', '255.255.255.0')] }).length, 254);
 });
 
@@ -114,4 +115,22 @@ test('public networks, loopback, IPv6, Docker networks and link-local addresses 
     eth1: [nic('172.17.0.2', '255.255.0.0')],
     eth2: undefined,
   }), []);
+});
+
+test('a port from the address field is asked too, and the hit keeps it', async t => {
+  const web = await server(t, '{"code":200,"msg":"success"}');
+  const closed = await freePort();
+  const probe = makeProbe({ ugreen: closed, synology: closed, qnap: closed });
+  assert.deepEqual(await discover(['127.0.0.1'], probe), []);
+  const custom = typedPort('ugreen', `192.168.1.20:${web.port}`);
+  assert.deepEqual(await discover(['127.0.0.1'], probe, 64, custom), [{ brand: 'ugreen', address: `127.0.0.1:${web.port}` }]);
+  assert.deepEqual(web.requests, ['GET /ugreen/v1/verify/heartbeat']);
+});
+
+test('only a port that is not the usual one counts as an own port', () => {
+  assert.deepEqual(typedPort('ugreen', '192.168.1.20:5002'), { brand: 'ugreen', scheme: 'http', port: '5002' });
+  assert.deepEqual(typedPort('synology', 'https://nas.local:5443/'), { brand: 'synology', scheme: 'https', port: '5443' });
+  for (const address of [undefined, '', '192.168.1.20', '192.168.1.20:9999', 'ftp://nas:21', 'not an address:x']) {
+    assert.equal(typedPort('ugreen', address), undefined);
+  }
 });
