@@ -56,7 +56,7 @@ Ein NAS steht meistens in einer Ecke und piept, wenn eine Festplatte ausfällt. 
 | **Drehzahl des Lüfters** | Nicht sichtbar, aber Plugins wie [Smart Sensors](https://github.com/2Qt2beStr8/homebridge-smart-sensors) können sie nutzen |
 
 - **Liest nur:** Das Plugin ändert nie etwas auf deinem NAS.
-- **Lässt Festplatten schlafen:** Es verzichtet auf SMART-Abfragen, weil sie schlafende Festplatten wecken.
+- **Festplatten-Ruhezustand:** Das Plugin verzichtet, wo möglich, auf direkte SMART-Abfragen. QNAP liest die QTS-SMART-Seite; ob dadurch schlafende Festplatten aufwachen, ist noch nicht geprüft.
 - **Kein Fehlalarm:** Ein Problem muss bei zwei Abfragen da sein, eine zu hohe Temperatur 10 Minuten lang, und ein Neustart von Homebridge meldet es nicht doppelt.
 - **Keine Cloud:** Alles bleibt in deinem Netzwerk.
 
@@ -164,6 +164,7 @@ Wählst du kritisch, gib dem NAS deshalb in der Home-App einen eigenen Raum, zum
 - **Externe USB-Festplatten** bleiben außen vor, weil sie kommen und gehen.
 - **Festplatten in einer Erweiterungseinheit** (Synology) bekommen die Nummer der Einheit in den Namen, zum Beispiel „Festplatte 1-2“.
 - **Dein bisheriges NAS:** Ein NAS ohne die Einstellung `brand` ist ein UGREEN NAS. Seine ID und seine Sensoren bleiben, wie sie waren. Räume und Automationen bleiben also erhalten.
+- **QNAP und Festplatten-Ruhezustand:** Das Plugin liest die QTS-SMART-Seite. Ob dadurch schlafende Festplatten aufwachen, ist noch nicht geprüft. Rückmeldungen von echten QNAP-Geräten sind willkommen.
 - **Updates des NAS:** UGREEN, Synology und QNAP haben keine offizielle Schnittstelle für andere Programme. Das Plugin nutzt die der Weboberflächen, und die können sich mit einem Update ändern.
 - **Homebridge auf dem NAS:** Dann kann das Plugin nicht melden, dass das NAS aus ist.
 - **M.2-Grenzwert:** Er gilt nur für Laufwerke, deren Schlüssel mit `m2-` beginnt. Ein Laufwerk mit einem anderen Schlüssel wird nach dem Grenzwert für Festplatten beurteilt.
