@@ -4,6 +4,8 @@ import { readSettings } from './config.js';
 import type { NasSettings, Settings } from './config.js';
 import type { Log, Nas } from './nas.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
+import { QnapNas } from './qnap/client.js';
+import { SynologyNas } from './synology/client.js';
 import { UgreenNas } from './ugreen/client.js';
 
 export class NasSensorsPlatform implements DynamicPlatformPlugin {
@@ -32,9 +34,15 @@ export class NasSensorsPlatform implements DynamicPlatformPlugin {
     this.cached.set(accessory.UUID, accessory);
   }
 
-  /** Synology and QNAP will be added here. */
   protected connect(settings: NasSettings, log: Log): Nas {
-    return new UgreenNas(settings, log);
+    switch (settings.brand) {
+      case 'synology':
+        return new SynologyNas(settings, log);
+      case 'qnap':
+        return new QnapNas(settings, log);
+      default:
+        return new UgreenNas(settings, log);
+    }
   }
 
   private start(): void {
