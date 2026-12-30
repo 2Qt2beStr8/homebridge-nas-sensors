@@ -295,8 +295,8 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Settings page in the real Homebridge UI: add, test, change and delete a NAS | Yes, automatically with every change |
 | Real UGREEN NAS and the Home app | Yes: DXP2800 with UGOS Pro 1.22.1, values and Home app |
 | Synology (DSM 7) and QNAP (QTS) | Only tested with sample data, testers wanted |
-| Search for NAS | Only with simulated NAS, not yet on a real network |
-| Warning for too high temperatures | Only with simulated values, not yet on a real NAS |
+| Search for NAS | Yes: finds a real UGREEN DXP2800 in the network |
+| Warning for too high temperatures | Yes: on a real UGREEN DXP2800 |
 | UPS | Not yet |
 
 Does it work for you? [Tell us what works](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Especially with a Synology or QNAP NAS.

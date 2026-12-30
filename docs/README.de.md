@@ -265,8 +265,8 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Einstellungsseite in der echten Homebridge-Oberfläche: NAS anlegen, testen, ändern, löschen | Ja, automatisch bei jeder Änderung |
 | Echtes NAS von UGREEN und die Home-App | Ja: DXP2800 mit UGOS Pro 1.22.1, Werte und Home-App |
 | Synology (DSM 7) und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
-| NAS suchen | Nur mit nachgebauten NAS, noch nicht in einem echten Netzwerk |
-| Warnung bei zu hohen Temperaturen | Nur mit nachgebauten Werten, noch nicht an einem echten NAS |
+| NAS suchen | Ja: findet ein echtes UGREEN DXP2800 im Netzwerk |
+| Warnung bei zu hohen Temperaturen | Ja: an einem echten UGREEN DXP2800 |
 | USV | Noch nicht |
 
 Läuft das Plugin bei dir? [Schreib uns, was funktioniert](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Besonders mit einem NAS von Synology oder QNAP.
