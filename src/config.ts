@@ -16,6 +16,12 @@ export interface NasSettings extends Login {
   show: ShowAs;
   /** A volume counts as full from this percentage. Undefined: never. */
   full: number | undefined;
+  /** A temperature counts as too high from this value, in °C, for CPU and system. Undefined: never. */
+  hotCpu: number | undefined;
+  /** The same for hard drives and SATA SSDs. */
+  hotDrive: number | undefined;
+  /** The same for M.2 drives. */
+  hotM2: number | undefined;
   /** Also report when the NAS does not answer. */
   offline: boolean;
   /** Keys of values that do not appear in the Home app. */
@@ -33,6 +39,8 @@ export interface Settings {
 }
 
 const MAX_NAME_LENGTH = 64;
+export const HOT_MIN = 30;
+export const HOT_MAX = 110;
 
 /** A name that HomeKit accepts: letters, numbers, spaces and simple punctuation, with a letter or number at both ends. */
 export function homeName(name: string): string {
@@ -94,6 +102,22 @@ function readFull(value: unknown): number | undefined {
   return full !== undefined && full >= 1 && full <= 100 ? full : undefined;
 }
 
+/** A limit in °C. Missing, empty or 0 means off, so settings from before do not change. A value outside 30 to 110 is off, too, and the log says so. */
+function readHot(value: unknown, field: string, name: string, problems: string[]): number | undefined {
+  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
+    return undefined;
+  }
+  const limit = number(value);
+  if (limit === 0) {
+    return undefined;
+  }
+  if (limit === undefined || limit < HOT_MIN || limit > HOT_MAX) {
+    problems.push(`"${name}": ${field} has to be between ${HOT_MIN} and ${HOT_MAX}, or 0 for off. The warning is off. Open it in the plugin settings.`);
+    return undefined;
+  }
+  return limit;
+}
+
 export function readSettings(config: PlatformConfig | Record<string, unknown>): Settings {
   const block = record(config);
   const language = readLanguage(block['language']);
@@ -119,6 +143,9 @@ export function readSettings(config: PlatformConfig | Record<string, unknown>): 
       brand: readBrand(entry['brand']),
       show: entry['show'] === 'leak' ? 'leak' : 'contact',
       full: readFull(entry['full']),
+      hotCpu: readHot(entry['hotCpu'], 'hotCpu', name, settings.problems),
+      hotDrive: readHot(entry['hotDrive'], 'hotDrive', name, settings.problems),
+      hotM2: readHot(entry['hotM2'], 'hotM2', name, settings.problems),
       offline: entry['offline'] === true,
       hide: new Set(list(entry['hide']).filter(item => typeof item === 'string')),
     });

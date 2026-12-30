@@ -10,7 +10,8 @@ Synology and QNAP join UGREEN. The new brands have only been tested with sample 
 - New setting `brand` for every NAS: `ugreen`, `synology` or `qnap`. Without it, a NAS is a UGREEN NAS, so existing settings, IDs and sensors keep working, with their rooms and automations.
 - The usual ports depend on the brand: UGREEN 9999 (https 9443), Synology 5000 (5001) and QNAP 8080 (443). A port that you enter wins.
 - The manufacturer in HomeKit follows the brand, and versions such as "DSM 7.2.1-69057" are shown as 7.2.1.
-- Settings page: choose the brand, with the right texts, error messages and help for the account on each brand. The sentence that this beta only supports UGREEN is gone.
+- Warning for temperatures that are too high, through the sensor "Problem": new settings `hotCpu` (CPU and system), `hotDrive` (hard drives and SATA SSDs) and `hotM2` (M.2 drives), in °C from 30 to 110. A temperature has to be too high for 10 minutes without a break, and the problem ends 3 °C below the limit. A new NAS starts with 90, 55 and 75. A NAS without these settings, or with an empty field or 0, gets no warning, so nothing changes for existing settings. Hidden values count, too.
+- Settings page: choose the brand, with the right texts, error messages and help for the account on each brand, and three fields "Report as too hot from". The sentence that this beta only supports UGREEN is gone.
 - New button "Search for NAS" on the settings page. It only searches when you tap it, in the private networks of the computer that Homebridge runs on, and sends no login. A hit fills in brand and address.
 - The report shows the harmless fields of Synology and QNAP (model, version, states, temperatures, sizes, slots, fans). Serial numbers, addresses, names, session IDs and tokens stay hidden.
 - Synology: more words for the state of drives, volumes and pools, drives in expansion units, and an unknown login error is no longer tried again every minute.

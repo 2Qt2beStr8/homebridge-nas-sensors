@@ -46,7 +46,7 @@ test('uses defaults', () => {
   assert.deepEqual(problems, []);
   assert.equal(complete, true);
   assert.deepEqual(devices, [{
-    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, offline: false, hide: new Set(),
+    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, hotCpu: undefined, hotDrive: undefined, hotM2: undefined, offline: false, hide: new Set(),
   }]);
 });
 
@@ -68,6 +68,29 @@ test('the brand changes the ports and nothing else', () => {
   const [qnap] = readSettings({ devices: [{ ...nas, brand: 'qnap' }] }).devices;
   assert.deepEqual([synology?.brand, synology?.id, synology?.name, synology?.address], ['synology', 'a1', 'NAS', 'http://192.168.1.20:5000']);
   assert.deepEqual([qnap?.brand, qnap?.id, qnap?.name, qnap?.address], ['qnap', 'a1', 'NAS', 'http://192.168.1.20:8080']);
+});
+
+test('the limits for too high temperatures are off if they are missing, empty or 0', () => {
+  const limits = (change: object) => {
+    const { devices, problems } = readSettings({ devices: [{ ...nas, ...change }] });
+    assert.deepEqual(problems, []);
+    return [devices[0]?.hotCpu, devices[0]?.hotDrive, devices[0]?.hotM2];
+  };
+  assert.deepEqual(limits({}), [undefined, undefined, undefined]);
+  assert.deepEqual(limits({ hotCpu: 0, hotDrive: '', hotM2: null }), [undefined, undefined, undefined]);
+  assert.deepEqual(limits({ hotCpu: 90, hotDrive: '55', hotM2: 75.5 }), [90, 55, 75.5]);
+  assert.deepEqual(limits({ hotCpu: 30, hotDrive: 110 }), [30, 110, undefined]);
+});
+
+test('a limit outside 30 to 110 is off, and the log says so, but nothing else changes', () => {
+  const settings = readSettings({ devices: [{ ...nas, hotCpu: 5, hotDrive: 200, hotM2: 'hot' }] });
+  assert.equal(settings.complete, true);
+  assert.deepEqual(settings.devices.map(({ hotCpu, hotDrive, hotM2 }) => [hotCpu, hotDrive, hotM2]), [[undefined, undefined, undefined]]);
+  assert.deepEqual(settings.problems, [
+    '"NAS": hotCpu has to be between 30 and 110, or 0 for off. The warning is off. Open it in the plugin settings.',
+    '"NAS": hotDrive has to be between 30 and 110, or 0 for off. The warning is off. Open it in the plugin settings.',
+    '"NAS": hotM2 has to be between 30 and 110, or 0 for off. The warning is off. Open it in the plugin settings.',
+  ]);
 });
 
 test('reads all settings', () => {
