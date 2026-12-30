@@ -39,8 +39,15 @@ test('an empty slot is left out, also if it says Abnormal, as in the sample answ
 test('the key is the slot, an empty slot is left out', () => {
   // The sample answers have neither an expansion unit nor an M.2 drive, so these are made up.
   const status = toStatus({ disks: disks(['0:1', 'A', 'OK'], ['0:2', '', ''], ['1:2', 'B', 'OK'], ['M.2 1', 'C', 'OK']) }, 'en');
-  assert.deepEqual(status.drives?.map(({ key, name }) => [key, name]), [['drive-1', 'Drive 1'], ['drive-1-2', 'Drive 1-2'], ['m2-1', 'M.2 drive 1']]);
-  assert.deepEqual(toStatus({ disks: disks(['M.2 1', 'C', 'OK']) }, 'de').drives?.map(({ name }) => name), ['M.2-Festplatte 1']);
+  assert.deepEqual(status.drives?.map(({ key, name }) => [key, name]), [['drive-1', 'Drive 1'], ['drive-1-2', 'Drive 1-2'], ['m2-1', 'M.2 SSD 1']]);
+  assert.deepEqual(toStatus({ disks: disks(['M.2 1', 'C', 'OK']) }, 'de').drives?.map(({ name }) => name), ['M.2 SSD 1']);
+});
+
+test('M.2 SSD names are identical in both languages and keep their slot keys', () => {
+  const page = disks(['M.2 1', 'C', 'OK'], ['NVMe 2', 'D', 'OK']);
+  for (const language of ['en', 'de'] as const) {
+    assert.deepEqual(toStatus({ disks: page }, language).drives?.map(({ key, name }) => [key, name]), [['m2-1', 'M.2 SSD 1'], ['m2-2', 'M.2 SSD 2']]);
+  }
 });
 
 test('a slot number without the unit in front of it is a slot too', () => {
