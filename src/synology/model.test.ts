@@ -37,8 +37,15 @@ for (const [word, state] of WORDS) {
 test('the key is the slot, an M.2 drive has its own numbering', () => {
   // There is no sample answer with an NVMe drive, so this one is made up.
   const status = toStatus({ info: {}, storage: { disks: [disk({ id: 'sdb', order: 2 }), disk({ id: 'nvme0n1', order: 1, diskType: 'NVMe' })] } }, 'en');
-  assert.deepEqual(status.drives?.map(({ key, name }) => [key, name]), [['drive-2', 'Drive 2'], ['m2-1', 'M.2 drive 1']]);
-  assert.deepEqual(toStatus({ info: {}, storage: { disks: [disk({ id: 'nvme0n1', diskType: 'NVMe' })] } }, 'de').drives?.map(({ name }) => name), ['M.2-Festplatte 1']);
+  assert.deepEqual(status.drives?.map(({ key, name }) => [key, name]), [['drive-2', 'Drive 2'], ['m2-1', 'M.2 SSD 1']]);
+  assert.deepEqual(toStatus({ info: {}, storage: { disks: [disk({ id: 'nvme0n1', diskType: 'NVMe' })] } }, 'de').drives?.map(({ name }) => name), ['M.2 SSD 1']);
+});
+
+test('M.2 SSD names are identical in both languages and retain stable keys', () => {
+  const disks = [disk({ id: 'nvme0n1', order: 1, diskType: 'NVMe' }), disk({ id: 'nvme1n1', order: 2, diskType: 'NVMe' })];
+  for (const language of ['en', 'de'] as const) {
+    assert.deepEqual(toStatus({ info: {}, storage: { disks } }, language).drives?.map(({ key, name }) => [key, name]), [['m2-1', 'M.2 SSD 1'], ['m2-2', 'M.2 SSD 2']]);
+  }
 });
 
 test('a drive in an expansion unit has the number of the unit in its key and name', () => {
