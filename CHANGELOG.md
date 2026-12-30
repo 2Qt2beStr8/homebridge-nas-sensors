@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.3
+
+This beta includes security and privacy improvements after beta.2.
+
+- UGREEN: prevent NAS redirects from downgrading an HTTPS connection to unencrypted HTTP. Redirects to another port on the same NAS remain supported.
+- Diagnostic reports: anonymize free-form notes, custom labels and short numeric identifiers, reducing the chance of including personal or identifying information.
+- GitHub Actions: pin checkout and setup-node actions to commit SHAs.
+
+The UGREEN redirect protection has automated regression coverage. UGREEN remains the primary supported and hardware-tested platform. Synology and QNAP are supported in the code, but still need testing on real devices; do not treat simulated/sample-data tests as hardware validation.
+
 ## 1.0.0-beta.2
 
 The plugin has now been tested on a real UGREEN DXP2800 with UGOS Pro 1.22.1, with the values and the Home app. Synology and QNAP join UGREEN. The new brands have only been tested with sample answers of real devices and a simulated NAS, not yet with a real Synology or QNAP NAS and the Home app. Testers are wanted.
