@@ -57,6 +57,12 @@ function unique(key: string, used: Set<string>, notes: string[], what: string): 
   return result;
 }
 
+/** External drives come and go, so they get no sensor. */
+function isExternal(disk: Record<string, unknown>): boolean {
+  const type = text(record(disk['container'])['type'])?.toLowerCase();
+  return type === 'usb' || type === 'esata';
+}
+
 /** The key is the slot, not the serial number, so it stays when a drive is replaced. */
 function drives(value: unknown, language: Language, notes: string[]): Drive[] | undefined {
   if (!Array.isArray(value)) {
@@ -64,7 +70,7 @@ function drives(value: unknown, language: Language, notes: string[]): Drive[] | 
   }
   let m2 = 0;
   const used = new Set<string>();
-  return (value as unknown[]).map(record).map((disk, index): Drive => {
+  return (value as unknown[]).map(record).filter(disk => !isExternal(disk)).map((disk, index): Drive => {
     const isM2 = /nvme/i.test(text(disk['id']) ?? '') || /nvme|m\.?2/i.test(text(disk['diskType']) ?? '');
     const slot = isM2 ? ++m2 : number(disk['order']) ?? index + 1;
     // A drive in an expansion unit has the number of the unit in front of its slot.

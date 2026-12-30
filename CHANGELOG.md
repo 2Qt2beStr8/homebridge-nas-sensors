@@ -14,7 +14,7 @@ The plugin has now been tested on a real UGREEN DXP2800 with UGOS Pro 1.22.1, wi
 - Settings page: choose the brand, with the right texts, error messages and help for the account on each brand, and three fields "Report as too hot from". The sentence that this beta only supports UGREEN is gone.
 - New button "Search for NAS" on the settings page. It only searches when you tap it, in the private networks of the computer that Homebridge runs on, and sends no login. A hit fills in brand and address.
 - The report shows the harmless fields of Synology and QNAP (model, version, states, temperatures, sizes, slots, fans). Serial numbers, addresses, names, session IDs and tokens stay hidden.
-- Synology: more words for the state of drives, volumes and pools, drives in expansion units, and an unknown login error is no longer tried again every minute.
+- Synology: more words for the state of drives, volumes and pools, drives in expansion units, external USB and eSATA drives are left out, an answer of DSM with an HTTP error status is an error, and an unknown login error is no longer tried again every minute.
 - QNAP: the state "Abnormal", temperatures that make sense, and a login answer without a result is no longer tried again every minute.
 
 ## 1.0.0-beta.1
