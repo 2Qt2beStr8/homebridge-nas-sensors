@@ -31,6 +31,9 @@ const notSynology = (): NasError => new NasError('other-device', 'At this addres
 
 /** Every answer of DSM is a JSON object with "success". */
 function reply(answer: Answer): Reply {
+  if (answer.status < 200 || answer.status >= 300) {
+    throw new NasError('failed', `Synology answered with HTTP status ${answer.status}.`);
+  }
   let parsed: Record<string, unknown>;
   try {
     parsed = record(JSON.parse(answer.body));
@@ -49,6 +52,7 @@ const failed = (code: number | undefined): NasError => new NasError('failed', `S
 export class SynologyNas implements Nas {
   private readonly stop = new AbortController();
   private sid: string | undefined;
+  private refreshUsed = false;
 
   constructor(private readonly login: Login, private readonly log: Log) {}
 
@@ -67,6 +71,7 @@ export class SynologyNas implements Nas {
   }
 
   private async pages(): Promise<{ pages: Pages; notes: string[] }> {
+    this.refreshUsed = false;
     // Without this page, it is not a Synology NAS that we may read.
     const pages: Pages = { info: await this.get('info') };
     const notes: string[] = [];
@@ -102,9 +107,10 @@ export class SynologyNas implements Nas {
     }
     if (result.code !== undefined && EXPIRED.includes(result.code)) {
       this.sid = undefined;
-      if (fresh) {
+      if (fresh || this.refreshUsed) {
         throw new NasError('no-permission', 'The NAS accepted the login, but does not let this account read the values.');
       }
+      this.refreshUsed = true;
       this.log.debug('The login has expired. Signing in once more.');
       return this.get(page);
     }
