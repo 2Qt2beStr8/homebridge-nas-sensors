@@ -4,30 +4,31 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
 
-/** The answers of a DXP2800 with two hard drives, one SSD and two volumes. */
+/** An anonymized snapshot of a DXP2800 with two hard drives, two M.2 drives and two volumes. */
 function pages() {
   return {
     '/ugreen/v1/sysinfo/machine/common': {
-      common: { nas_name: 'Anna-NAS', nas_owner: 'anna@example.com', model: 'DXP2800', serial: 'EC123456789', mac: ['aa:bb:cc:dd:ee:ff'], system_version: '1.22.1.0022', run_time: 200_635 },
-      hardware: { cpu: [{ model: 'Intel(R) N100', temperature: 40 }], net: [{ model: 'eth0', ip: '192.168.1.20', mac: 'aa:bb:cc:dd:ee:ff' }], ups: null as unknown, usb: null },
+      common: { nas_name: 'Test-NAS', nas_owner: 'test@example.invalid', model: 'DXP2800', serial: 'TEST000000', mac: ['02:00:00:00:00:01'], system_version: '1.22.1.0022', run_time: 200_635 },
+      hardware: { cpu: [{ model: 'Intel(R) N100', temperature: 58 }], net: [{ model: 'eth0', ip: '192.0.2.20', mac: '02:00:00:00:00:01' }], ups: null as unknown, usb: null },
     },
     '/ugreen/v1/taskmgr/stat/get_all': {
-      overview: { cpu: [{ used_percent: 4.2, temp: 45 }], mem: [{ used_percent: 31 }], cpu_fan: null as unknown, device_fan: [{ speed: 640, status: 1 }] as unknown },
+      overview: { cpu: [{ used_percent: 4.2, temp: 58 }], mem: [{ used_percent: 31 }], cpu_fan: null as unknown, device_fan: [{ speed: 865, status: 1 }] as unknown },
     },
     '/ugreen/v1/desktop/components/data?id=desktop.component.TemperatureMonitoring': {
-      cpu_status: 0, cpu_temperature: 45, disk_list: [], fan_speed: 640, fan_status: 0, message: 'The temperature is normal, and the heat dissipation is good.', status: 0, type: 6,
+      cpu_status: 0, cpu_temperature: 58, disk_list: [], fan_speed: 865, fan_status: 0, message: 'The temperature is normal, and the heat dissipation is good.', status: 0, type: 6,
     },
     '/ugreen/v1/storage/pool/list': {
       result: [
-        { name: 'pool1', label: 'Storage Pool 1', level: 'raid1', status: 0, volumes: [{ name: 'volume1', label: 'Volume 1', status: 0, total: 4_000_000_000_000, used: 1_880_000_000_000, filesystem: 'btrfs' }] },
-        { name: 'pool2', label: 'Storage Pool 2', level: 'basic', status: 0, volumes: [{ name: 'volume2', label: 'Volume 2', status: 0, total: 1_000_000_000_000, used: 125_000_000_000, filesystem: 'ext4' }] },
+        { name: 'pool1', label: 'Storage Pool 1', level: 'raid1', status: 0, volumes: [{ name: 'volume1', label: 'Volume 1', status: 0, total: 1_000_000_000_000, used: 420_000_000_000, filesystem: 'btrfs' }] },
+        { name: 'pool2', label: 'Storage Pool 2', level: 'basic', status: 0, volumes: [{ name: 'volume2', label: 'Volume 2', status: 0, total: 1_000_000_000_000, used: 270_000_000_000, filesystem: 'ext4' }] },
       ],
     },
     '/ugreen/v2/storage/disk/list': {
       result: [
-        { name: 'Hard drive 1', dev_name: 'sda', label: 'Hard drive 1', slot: 1, type: 0, interface_type: 'SATA', model: 'WDC WD40EFPX', serial: 'WD-0001', status: 1, temperature: 36 },
-        { name: 'Hard drive 2', dev_name: 'sdb', label: 'Hard drive 2', slot: 2, type: 0, interface_type: 'SATA', model: 'WDC WD40EFPX', serial: 'WD-0002', status: 1, temperature: 37 },
-        { name: 'M.2 drive 1', dev_name: 'nvme0n1', label: 'M.2 drive 1', slot: 1, type: 2, interface_type: 'NVMe', model: 'Samsung SSD 990', serial: 'S6-0001', status: 1, temperature: 41 },
+        { name: 'Hard drive 1', dev_name: 'sda', label: 'Hard drive 1', slot: 1, type: 0, interface_type: 'SATA', model: 'Test SATA drive', serial: 'TEST-HDD-1', status: 1, temperature: 49 },
+        { name: 'Hard drive 2', dev_name: 'sdb', label: 'Hard drive 2', slot: 2, type: 0, interface_type: 'SATA', model: 'Test SATA drive', serial: 'TEST-HDD-2', status: 1, temperature: 47 },
+        { name: 'M.2 drive 1', dev_name: 'nvme0n1', label: 'M.2 drive 1', slot: 1, type: 2, interface_type: 'NVMe', model: 'Test NVMe drive', serial: 'TEST-NVME-1', status: 1, temperature: 39 },
+        { name: 'M.2 drive 2', dev_name: 'nvme1n1', label: 'M.2 drive 2', slot: 2, type: 2, interface_type: 'NVMe', model: 'Test NVMe drive', serial: 'TEST-NVME-2', status: 1, temperature: 39 },
       ],
     },
   };
@@ -151,7 +152,7 @@ export class FakeUgos {
   private upgrade(request: IncomingMessage, socket: Duplex): void {
     const token = new URL(request.url ?? '/', this.address).searchParams.get('token');
     if (token === null || !this.tokens.has(token)) {
-      socket.end('HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\n\r\n');
+      socket.end('HTTP/1.1 401 Unauthorized\\r\\nContent-Length: 0\\r\\n\\r\\n');
       return;
     }
     this.liveConnections += 1;
@@ -159,7 +160,7 @@ export class FakeUgos {
     socket.on('close', () => this.sockets.delete(socket));
     socket.on('error', () => undefined);
     const accept = createHash('sha1').update(`${request.headers['sec-websocket-key'] ?? ''}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
-    socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+    socket.write(`HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: ${accept}\\r\\n\\r\\n`);
     let waiting = Buffer.alloc(0);
     socket.on('data', (chunk: Buffer) => {
       waiting = Buffer.concat([waiting, chunk]);
