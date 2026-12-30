@@ -58,6 +58,41 @@ test('takes the temperature and the fan from wherever they are', () => {
   assert.equal(status.fanSpeed, 590);
 });
 
+test('matches the anonymized DXP2800 field readings observed on UGOS Pro 1.22.1.0022', () => {
+  const status = toStatus({
+    machine: { common: { model: 'DXP2800', system_version: '1.22.1.0022' } },
+    sensors: { overview: { cpu: [{ temp: 58 }], device_fan: [{ speed: 865 }] } },
+    cooling: { cpu_temperature: 58, fan_speed: 865, fan_status: 0, cpu_status: 0, status: 0 },
+    drives: { result: [
+      { slot: 1, type: 0, status: 1, temperature: 49, label: 'Festplatte 1' },
+      { slot: 2, type: 0, status: 1, temperature: 47, label: 'Festplatte 2' },
+      { slot: 1, type: 2, status: 1, temperature: 39, label: 'M.2-Festplatte 1' },
+      { slot: 2, type: 2, status: 1, temperature: 39, label: 'M.2-Festplatte 2' },
+    ] },
+    pools: { result: [
+      { status: 0, volumes: [{ name: 'volume1', label: 'Volume 1', status: 0, total: 1000, used: 420 }] },
+      { status: 0, volumes: [{ name: 'volume2', label: 'Volume 2', status: 0, total: 1000, used: 270 }] },
+    ] },
+  }, 'de');
+
+  assert.equal(status.model, 'DXP2800');
+  assert.equal(status.version, '1.22.1.0022');
+  assert.deepEqual(status.temperatures.map(({ celsius }) => celsius), [58]);
+  assert.deepEqual(status.drives?.map(({ name, celsius, state }) => [name, celsius, state]), [
+    ['Festplatte 1', 49, 'ok'],
+    ['Festplatte 2', 47, 'ok'],
+    ['M.2-Festplatte 1', 39, 'ok'],
+    ['M.2-Festplatte 2', 39, 'ok'],
+  ]);
+  assert.deepEqual(status.volumes?.map(({ key, percent, state }) => [key, percent, state]), [
+    ['volume1', 42, 'ok'],
+    ['volume2', 27, 'ok'],
+  ]);
+  assert.equal(status.fanSpeed, 865);
+  assert.deepEqual(status.faults, []);
+  assert.deepEqual(status.notes, []);
+});
+
 test('survives answers that make no sense', () => {
   for (const nonsense of [undefined, null, 5, 'text', [], [null], { result: null }, { result: [null, 5] }, { overview: 7 }]) {
     const status = toStatus({ machine: nonsense, sensors: nonsense, cooling: nonsense, pools: nonsense, drives: nonsense }, 'en');
