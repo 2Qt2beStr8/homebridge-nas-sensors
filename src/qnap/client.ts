@@ -83,7 +83,7 @@ export class QnapNas implements Nas {
     }
     const url = new URL(PAGES[page], this.login.address);
     url.searchParams.set('sid', this.sid ?? '');
-    const answer = await ask(url, { headers: { Accept: 'text/xml' }, signal: this.stop.signal });
+    const answer = await ask(url, { headers: { Accept: 'text/xml' }, signal: this.stop.signal, rejectUnauthorized: this.login.verifyTls === true });
     const root = qdoc(answer);
     if (value(root, 'authPassed') === '0') {
       this.sid = undefined;
@@ -104,7 +104,7 @@ export class QnapNas implements Nas {
     const { username, password } = this.login;
     const body = new URLSearchParams({ user: username, pwd: Buffer.from(password, 'utf8').toString('base64') }).toString();
     const headers = { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/xml' };
-    const root = qdoc(await ask(new URL(LOGIN, this.login.address), { method: 'POST', headers, body, signal: this.stop.signal }));
+    const root = qdoc(await ask(new URL(LOGIN, this.login.address), { method: 'POST', headers, body, signal: this.stop.signal, rejectUnauthorized: this.login.verifyTls === true }));
     if (value(root, 'need_2sv') === '1') {
       throw new NasError('two-factor', 'This account uses two-factor authentication. Create an account without it for the plugin.');
     }
