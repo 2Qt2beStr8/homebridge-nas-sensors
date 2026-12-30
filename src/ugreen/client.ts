@@ -125,7 +125,7 @@ export class UgreenNas implements Nas {
     if (this.token !== undefined) {
       url.searchParams.set('token', this.token);
     }
-    return ask(url, { method: body === undefined ? 'GET' : 'POST', headers, body, signal: this.stop.signal });
+    return ask(url, { method: body === undefined ? 'GET' : 'POST', headers, body, signal: this.stop.signal, rejectUnauthorized: this.login.verifyTls === true });
   }
 
   private async get(path: string): Promise<unknown> {
