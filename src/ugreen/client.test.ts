@@ -6,7 +6,7 @@ import type { TestContext } from 'node:test';
 import type { Failure, Login } from '../nas.js';
 import { FakeUgos } from '../testing/fake-ugos.js';
 import { until } from '../testing/until.js';
-import { UgreenNas } from './client.js';
+import { isAllowedRedirect, UgreenNas } from './client.js';
 
 async function setup(t: TestContext, change: Partial<Login> = {}) {
   const ugos = await FakeUgos.start();
@@ -149,4 +149,21 @@ test('neither the password nor the token gets into the log or an error', async t
   const all = [...lines, String(error)].join('\n');
   assert.ok(!all.includes(ugos.password));
   assert.ok(!/token=|[0-9a-f]{8}-[0-9a-f]{4}/.test(all));
+});
+
+test('allows an HTTP-to-HTTPS redirect on the same NAS', () => {
+  assert.equal(isAllowedRedirect(new URL('http://nas.local:9999'), new URL('https://nas.local:9443')), true);
+});
+
+test('allows a port change without changing the protocol', () => {
+  assert.equal(isAllowedRedirect(new URL('https://nas.local:9443'), new URL('https://nas.local:443')), true);
+});
+
+test('does not follow an HTTPS-to-HTTP downgrade', () => {
+  assert.equal(isAllowedRedirect(new URL('https://nas.local:9443'), new URL('http://nas.local:9999')), false);
+});
+
+test('does not follow redirects to another host or unsupported protocol', () => {
+  assert.equal(isAllowedRedirect(new URL('http://nas.local:9999'), new URL('http://attacker.local:9999')), false);
+  assert.equal(isAllowedRedirect(new URL('http://nas.local:9999'), new URL('ftp://nas.local:21')), false);
 });
