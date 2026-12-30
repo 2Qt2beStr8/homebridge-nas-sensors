@@ -41,6 +41,10 @@ function reply(answer: Answer): Reply {
   if (typeof success !== 'boolean') {
     throw notSynology();
   }
+  // It is a DSM, but the web server says that something went wrong.
+  if (answer.status < 200 || answer.status >= 300) {
+    throw new NasError('failed', `Synology answered with HTTP status ${answer.status}.`);
+  }
   return { success, data: parsed['data'], code: number(record(parsed['error'])['code']) };
 }
 
@@ -102,6 +106,7 @@ export class SynologyNas implements Nas {
     }
     if (result.code !== undefined && EXPIRED.includes(result.code)) {
       this.sid = undefined;
+      // The second try signs in anew, so an expired login is only repeated once.
       if (fresh) {
         throw new NasError('no-permission', 'The NAS accepted the login, but does not let this account read the values.');
       }

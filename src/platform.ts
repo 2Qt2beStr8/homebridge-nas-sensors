@@ -1,10 +1,10 @@
 import type { API, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig } from 'homebridge';
+import { createNas } from './connect.js';
 import { NasDevice } from './device.js';
 import { readSettings } from './config.js';
 import type { NasSettings, Settings } from './config.js';
 import type { Log, Nas } from './nas.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
-import { UgreenNas } from './ugreen/client.js';
 
 export class NasSensorsPlatform implements DynamicPlatformPlugin {
   private readonly cached = new Map<string, PlatformAccessory>();
@@ -32,9 +32,9 @@ export class NasSensorsPlatform implements DynamicPlatformPlugin {
     this.cached.set(accessory.UUID, accessory);
   }
 
-  /** Synology and QNAP will be added here. */
+  /** The connection that belongs to the brand of the NAS. */
   protected connect(settings: NasSettings, log: Log): Nas {
-    return new UgreenNas(settings, log);
+    return createNas(settings.brand, settings, log);
   }
 
   private start(): void {
@@ -58,7 +58,7 @@ export class NasSensorsPlatform implements DynamicPlatformPlugin {
     }
   }
 
-  /** The accessory from the cache, or a new one. */
+  /** The accessory from the cache, or a new one. The UUID comes from the ID alone, never from the brand. */
   private accessoryFor({ id, name }: NasSettings): PlatformAccessory {
     const uuid = this.api.hap.uuid.generate(`${PLUGIN_NAME}:${id}`);
     const existing = this.cached.get(uuid);

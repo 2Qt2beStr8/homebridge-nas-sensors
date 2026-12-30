@@ -28,10 +28,36 @@
               "title": "Name in the Home app",
               "type": "string"
             },
+            "brand": {
+              "title": "Brand",
+              "type": "string",
+              "default": "ugreen",
+              "description": "Without a brand, it is a UGREEN NAS.",
+              "oneOf": [
+                {
+                  "title": "UGREEN (UGOS Pro)",
+                  "enum": [
+                    "ugreen"
+                  ]
+                },
+                {
+                  "title": "Synology (DSM 7)",
+                  "enum": [
+                    "synology"
+                  ]
+                },
+                {
+                  "title": "QNAP (QTS)",
+                  "enum": [
+                    "qnap"
+                  ]
+                }
+              ]
+            },
             "address": {
               "title": "Address",
               "type": "string",
-              "description": "For example 192.168.1.20. Without a port, 9999 is used, or 9443 with https://."
+              "description": "For example 192.168.1.20. Without a port, the usual one of the brand is used: UGREEN 9999 (https 9443), Synology 5000 (5001), QNAP 8080 (443). A port that you enter wins."
             },
             "username": {
               "title": "User name",
@@ -67,6 +93,21 @@
               "title": "A volume is full from (percent)",
               "type": "number",
               "description": "The default is 90. With 0, a full volume is never reported."
+            },
+            "hotCpu": {
+              "title": "Report as too hot from: CPU and system (°C)",
+              "type": "number",
+              "description": "From 30 to 110. The temperature has to be too high for 10 minutes without a break, and the problem ends 3 °C below the limit. Empty or 0 turns it off. A new NAS starts with 90."
+            },
+            "hotDrive": {
+              "title": "Report as too hot from: hard drives and SATA SSDs (°C)",
+              "type": "number",
+              "description": "From 30 to 110. Empty or 0 turns it off. A new NAS starts with 55."
+            },
+            "hotM2": {
+              "title": "Report as too hot from: M.2 drives (°C)",
+              "type": "number",
+              "description": "From 30 to 110. Empty or 0 turns it off. A new NAS starts with 75."
             },
             "offline": {
               "title": "Also report when the NAS does not answer for 10 minutes",

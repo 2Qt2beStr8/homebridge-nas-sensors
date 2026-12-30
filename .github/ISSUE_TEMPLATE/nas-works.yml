@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for testing. Reports of what works are as valuable as bug reports. They let us mark your model as tested in the README.
+        Thank you for testing. Reports of what works are as valuable as bug reports. They let us mark your model as tested in the README. Synology and QNAP have only been tested with sample data so far, so reports for these brands are especially welcome.
 
         **Please remove personal data before you post anything:** names of people, passwords, serial numbers and IP addresses.
 
@@ -14,7 +14,7 @@ body:
     id: nas
     attributes:
       label: NAS and its system version
-      placeholder: UGREEN DXP2800, UGOS Pro 1.22.1.0022
+      placeholder: UGREEN DXP2800, UGOS Pro 1.22.1.0022 / Synology DS920+, DSM 7.2.1 / QNAP TS-451, QTS 4.2.2
     validations:
       required: true
   - type: checkboxes
@@ -23,6 +23,7 @@ body:
       label: What works
       options:
         - label: Connection and login
+        - label: Search for NAS finds it
         - label: Temperature of the NAS
         - label: Temperatures of the drives
         - label: Used space

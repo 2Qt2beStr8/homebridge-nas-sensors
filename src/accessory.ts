@@ -1,4 +1,5 @@
 import type { API, Characteristic, PlatformAccessory, Service } from 'homebridge';
+import { BRANDS, firmwareOf } from './brand.js';
 import type { NasSettings } from './config.js';
 import { list, record, text } from './data.js';
 import type { Status } from './nas.js';
@@ -139,13 +140,13 @@ export class NasAccessory {
   private describe(model: string, serial: string | undefined, version: string | undefined): void {
     const { Service: S, Characteristic: C } = this.api.hap;
     const info = this.accessory.getService(S.AccessoryInformation) ?? this.accessory.addService(S.AccessoryInformation);
-    info.updateCharacteristic(C.Manufacturer, 'UGREEN');
+    info.updateCharacteristic(C.Manufacturer, BRANDS[this.settings.brand].manufacturer);
     if (model !== 'NAS' || !this.accessory.context['items']) {
       info.updateCharacteristic(C.Model, model);
       // HomeKit needs more than one character.
       info.updateCharacteristic(C.SerialNumber, serial && serial.length > 1 ? serial : `nas-${this.settings.id}`);
-      // HomeKit only knows versions with three numbers: 1.22.1.0022 becomes 1.22.1.
-      info.updateCharacteristic(C.FirmwareRevision, /^\d+(\.\d+){1,2}/.exec(version ?? '')?.[0] ?? '1.0');
+      // HomeKit only knows versions with three numbers: 1.22.1.0022 becomes 1.22.1, and "DSM 7.2.1-69057" becomes 7.2.1.
+      info.updateCharacteristic(C.FirmwareRevision, firmwareOf(version));
     }
   }
 

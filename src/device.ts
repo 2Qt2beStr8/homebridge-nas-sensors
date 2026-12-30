@@ -4,6 +4,7 @@ import type { NasSettings } from './config.js';
 import { needsUser } from './nas.js';
 import type { Log, Nas, Status } from './nas.js';
 import { ProblemList, findProblems, offlineProblem } from './problem.js';
+import type { HotSince } from './problem.js';
 import { describe, fanText } from './values.js';
 
 const MINUTE_MS = 60_000;
@@ -22,6 +23,8 @@ function reason(error: unknown): string {
 export class NasDevice {
   private readonly shown: NasAccessory;
   private readonly problems: ProblemList;
+  /** Since when a temperature has been too high without a break. */
+  private readonly hotSince: HotSince = new Map();
   private timer: NodeJS.Timeout | undefined;
   private stopped = false;
   private isFirst = true;
@@ -75,7 +78,7 @@ export class NasDevice {
       this.lastFailure = '';
       this.log.info('The NAS answers again.');
     }
-    const found = findProblems(status, this.settings, this.problems.keys, language);
+    const found = findProblems(status, this.settings, this.problems.keys, language, this.hotSince, Date.now());
     const { added, gone } = this.problems.update(found, status);
     this.shown.update(status, this.problems.all, added.length > 0);
     const lines = [...describe(status, 'en').map(({ name, text }) => `${name} ${text}`), fanText(status, 'en')].filter(line => line !== undefined);
@@ -96,6 +99,8 @@ export class NasDevice {
   private failure(error: unknown, pause: number): void {
     const { offline, language } = this.settings;
     const now = Date.now();
+    // Nobody knows what the temperature did meanwhile, so it has to be too high for ten minutes again.
+    this.hotSince.clear();
     this.failing ??= now;
     const message = reason(error);
     if (message === this.lastFailure) {

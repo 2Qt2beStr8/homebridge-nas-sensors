@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.2
+
+The plugin has now been tested on a real UGREEN DXP2800 with UGOS Pro 1.22.1, with the values and the Home app. Synology and QNAP join UGREEN. The new brands have only been tested with sample answers of real devices and a simulated NAS, not yet with a real Synology or QNAP NAS and the Home app. Testers are wanted.
+
+- Synology NAS with DSM 7 and QNAP NAS with QTS: temperatures, drives, used space, fan and the problem sensor.
+- New setting `brand` for every NAS: `ugreen`, `synology` or `qnap`. Without it, a NAS is a UGREEN NAS, so existing settings, IDs and sensors keep working, with their rooms and automations.
+- The usual ports depend on the brand: UGREEN 9999 (https 9443), Synology 5000 (5001) and QNAP 8080 (443). A port that you enter wins.
+- The manufacturer in HomeKit follows the brand, and versions such as "DSM 7.2.1-69057" are shown as 7.2.1.
+- Warning for temperatures that are too high, through the sensor "Problem": new settings `hotCpu` (CPU and system), `hotDrive` (hard drives and SATA SSDs) and `hotM2` (M.2 drives), in °C from 30 to 110. A temperature has to be too high for 10 minutes without a break, and the problem ends 3 °C below the limit. A new NAS starts with 90, 55 and 75. A NAS without these settings, or with an empty field or 0, gets no warning, so nothing changes for existing settings. Hidden values count, too.
+- Settings page: choose the brand, with the right texts, error messages and help for the account on each brand, and three fields "Report as too hot from". The sentence that this beta only supports UGREEN is gone.
+- New button "Search for NAS" on the settings page. It only searches when you tap it, in the private networks of the computer that Homebridge runs on, and sends no login. A hit fills in brand and address.
+- The report shows the harmless fields of Synology and QNAP (model, version, states, temperatures, sizes, slots, fans). Serial numbers, addresses, names, session IDs and tokens stay hidden.
+- Synology: more words for the state of drives, volumes and pools, drives in expansion units, external USB and eSATA drives are left out, an answer of DSM with an HTTP error status is an error, and an unknown login error is no longer tried again every minute.
+- QNAP: the state "Abnormal", temperatures that make sense, and a login answer without a result is no longer tried again every minute.
+
 ## 1.0.0-beta.1
 
 First beta, for UGREEN NAS with UGOS Pro. It has been tested with a real Homebridge and a simulated NAS, but not yet with a real NAS and the Home app.

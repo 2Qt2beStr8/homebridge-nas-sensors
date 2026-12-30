@@ -1,0 +1,112 @@
+import { networkInterfaces } from 'node:os';
+import type { NetworkInterfaceInfo } from 'node:os';
+import { BRAND_IDS } from './brand.js';
+import type { Brand } from './brand.js';
+import { record } from './data.js';
+import { ask } from './http.js';
+import { find, parseXml } from './qnap/xml.js';
+
+/** One second for every request, and no more than 64 at the same time. */
+export const TIMEOUT_MS = 1_000;
+export const CONCURRENCY = 64;
+/** A network with more addresses is cut down to the 254 around the address of this computer. */
+const MIN_PREFIX = 24;
+/** Interfaces of Docker and its networks. */
+const DOCKER = /^(docker|br-|veth)/i;
+
+/** The usual port of the web interface of every brand. */
+export const PORTS: Record<Brand, string> = { ugreen: '9999', synology: '5000', qnap: '8080' };
+/** Pages that answer without a login. Nothing is sent but the request itself. */
+const PATHS: Record<Brand, string> = {
+  ugreen: '/ugreen/v1/verify/heartbeat',
+  synology: '/webapi/query.cgi?api=SYNO.API.Info&version=1&method=query&query=SYNO.API.Auth',
+  qnap: '/cgi-bin/authLogin.cgi',
+};
+
+export interface Found {
+  brand: Brand;
+  address: string;
+}
+
+export type Probe = (brand: Brand, address: string) => Promise<boolean>;
+
+const toNumber = (ip: string): number => ip.split('.').reduce((sum, part) => sum * 256 + Number(part), 0);
+const toIp = (number: number): string => [24, 16, 8, 0].map(shift => Math.floor(number / 2 ** shift) % 256).join('.');
+const prefixOf = (mask: string): number => toNumber(mask).toString(2).split('1').length - 1;
+
+function isPrivate(ip: string): boolean {
+  const [first = 0, second = 0] = ip.split('.').map(Number);
+  return first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
+}
+
+/**
+ * The addresses of the private IPv4 networks of this computer, without its own and without Docker networks.
+ * Not more than 254 per network.
+ */
+export function candidates(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces()): string[] {
+  const found = new Set<string>();
+  for (const [name, list] of Object.entries(interfaces)) {
+    if (DOCKER.test(name)) {
+      continue;
+    }
+    for (const item of list ?? []) {
+      // 172.17.0.0/16 is the network that Docker makes by itself.
+      if (item.family !== 'IPv4' || item.internal || !isPrivate(item.address) || item.address.startsWith('172.17.')) {
+        continue;
+      }
+      const prefix = Math.max(prefixOf(item.netmask), MIN_PREFIX);
+      if (prefix > 30) {
+        continue;
+      }
+      const size = 2 ** (32 - prefix);
+      const base = Math.floor(toNumber(item.address) / size) * size;
+      for (let host = 1; host < size - 1; host++) {
+        const ip = toIp(base + host);
+        if (ip !== item.address) {
+          found.add(ip);
+        }
+      }
+    }
+  }
+  return [...found];
+}
+
+/** Is this the answer of a NAS of this brand? */
+function recognize(brand: Brand, body: string): boolean {
+  try {
+    if (brand === 'qnap') {
+      return find(parseXml(body), 'QDocRoot') !== undefined;
+    }
+    const answer = record(JSON.parse(body));
+    return brand === 'ugreen' ? 'code' in answer : typeof answer['success'] === 'boolean';
+  } catch {
+    return false;
+  }
+}
+
+export function makeProbe(ports: Record<Brand, string> = PORTS): Probe {
+  return async (brand, address) => {
+    try {
+      const answer = await ask(new URL(PATHS[brand], `http://${address}:${ports[brand]}`), { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      return recognize(brand, answer.body);
+    } catch {
+      return false;
+    }
+  };
+}
+
+/** Asks every address for every brand, a limited number at the same time. */
+export async function discover(addresses: string[], probe: Probe = makeProbe(), concurrency = CONCURRENCY): Promise<Found[]> {
+  const tasks = addresses.flatMap(address => BRAND_IDS.map((brand): Found => ({ brand, address })));
+  const found: Found[] = [];
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    for (let task = tasks[next++]; task; task = tasks[next++]) {
+      if (await probe(task.brand, task.address)) {
+        found.push(task);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
+  return found.sort((a, b) => BRAND_IDS.indexOf(a.brand) - BRAND_IDS.indexOf(b.brand) || a.address.localeCompare(b.address, 'en', { numeric: true }));
+}

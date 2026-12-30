@@ -7,9 +7,9 @@ This roadmap describes the direction of NAS Sensors for Homebridge. Priorities m
 ## Current focus
 
 - [x] **UGREEN NAS with UGOS Pro:** temperatures, drives, used space, fan, and a sensor that reports problems.
-- [x] **Settings page** in English and German, made for the phone.
-- [ ] **Tests with real NAS** and the Home app. The [testing status](README.md#testing-status) says what is still missing.
-- [ ] **Synology and QNAP.**
+- [x] **Settings page** in English and German, made for the phone, with a button to search for NAS in your network.
+- [x] **Synology (DSM 7) and QNAP (QTS):** the same values as for UGREEN. In this beta, they have only been tested with sample data. Testers wanted.
+- [ ] **Tests with real NAS** and the Home app, above all with Synology and QNAP. The [testing status](README.md#testing-status) says what is still missing.
 - [ ] **UPS over the network:** report a power failure, for all three brands.
 - [ ] **Stable version 1.0.0.**
 
