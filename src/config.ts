@@ -89,7 +89,7 @@ export function readLogin(value: unknown, language: Language): Login | string {
   }
   // A password that consists of digits can be a number in a config.json that was written by hand.
   return typeof password === 'string' && password !== '' || typeof password === 'number'
-    ? { address, username, password: String(password), language }
+    ? { address, username, password: String(password), language, ...(entry['verifyTls'] === true ? { verifyTls: true } : {}) }
     : 'the password is missing';
 }
 
@@ -141,6 +141,7 @@ export function readSettings(config: PlatformConfig | Record<string, unknown>): 
       id,
       name,
       brand: readBrand(entry['brand']),
+      verifyTls: entry['verifyTls'] === true,
       show: entry['show'] === 'leak' ? 'leak' : 'contact',
       full: readFull(entry['full']),
       hotCpu: readHot(entry['hotCpu'], 'hotCpu', name, settings.problems),
