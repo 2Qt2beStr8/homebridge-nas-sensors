@@ -37,23 +37,22 @@ test('signs in once and reads all values', async t => {
   assert.equal(status.version, '4.2.2');
   assert.equal(status.serial, 'Q---');
   assert.deepEqual(status.temperatures, [{ key: 'cpu', name: 'CPU', celsius: 39 }, { key: 'system', name: 'System', celsius: 38 }]);
-  assert.deepEqual(status.drives?.map(({ key, celsius, state }) => [key, celsius, state]), [['drive-1', 32, 'ok'], ['drive-2', 32, 'ok'], ['drive-3', 31, 'ok'], ['drive-4', 28, 'ok']]);
+  assert.equal(status.drives, undefined);
   assert.deepEqual(status.volumes?.map(({ key, name, percent, state }) => [key, name, percent, state]), [['volume1', 'DataVol1', 85.4, 'ok']]);
   assert.equal(status.fanSpeed, 527);
   assert.deepEqual(status.faults, []);
-  assert.deepEqual(status.notes, []);
+  assert.deepEqual(status.notes, ['Drive SMART data is not queried because the QTS SMART endpoint may wake sleeping disks.']);
   await nas.read();
   assert.equal(qts.logins, 1);
 });
 
-test('only reads: the login and three pages', async t => {
+test('only reads: the login, system and volume pages; never queries SMART data', async t => {
   const { nas, qts } = await setup(t);
   await nas.read();
-  assert.deepEqual(qts.requests, ['POST /cgi-bin/authLogin.cgi', 'GET /cgi-bin/management/manaRequest.cgi', 'GET /cgi-bin/disk/qsmart.cgi', 'GET /cgi-bin/management/chartReq.cgi']);
+  assert.deepEqual(qts.requests, ['POST /cgi-bin/authLogin.cgi', 'GET /cgi-bin/management/manaRequest.cgi', 'GET /cgi-bin/management/chartReq.cgi']);
   assert.deepEqual(qts.urls.map(url => url.replace(/&sid=[0-9a-f]+$/, '')), [
     '/cgi-bin/authLogin.cgi',
     '/cgi-bin/management/manaRequest.cgi?subfunc=sysinfo&hd=no&multicpu=1',
-    '/cgi-bin/disk/qsmart.cgi?func=all_hd_data',
     '/cgi-bin/management/chartReq.cgi?chart_func=disk_usage&disk_select=all&include=all',
   ]);
 });
@@ -68,7 +67,7 @@ test('sends the user name and the password only in the body of a POST', async t 
 
 test('gets the names in the language of the settings page', async t => {
   const { nas } = await setup(t, { language: 'de' });
-  assert.deepEqual((await nas.read()).drives?.map(({ name }) => name).slice(0, 2), ['Festplatte 1', 'Festplatte 2']);
+  assert.equal((await nas.read()).drives, undefined);
 });
 
 test('signs in again when the login has expired, but only once', async t => {
@@ -111,16 +110,6 @@ test('explains an account that may not read the values', async t => {
   assert.equal(qts.logins, 1);
 });
 
-test('a page that cannot be read does not stop the others', async t => {
-  const { nas, qts } = await setup(t);
-  qts.breakDisks = true;
-  const status = await nas.read();
-  assert.equal(status.model, 'TS-451');
-  assert.equal(status.drives, undefined);
-  assert.equal(status.volumes?.length, 1);
-  assert.deepEqual(status.notes, ['The page "disks" could not be read: QNAP answered with status 500.']);
-});
-
 test('answers that make no sense do not break anything', async t => {
   const { nas, qts } = await setup(t);
   qts.nonsense = true;
@@ -161,15 +150,10 @@ test('stops at once when Homebridge stops', async t => {
 test('raw gives the answers as objects, not as XML', async t => {
   const { nas } = await setup(t);
   const raw = await nas.raw();
-  assert.deepEqual(Object.keys(raw), ['system', 'disks', 'volumes', 'notes']);
+  assert.deepEqual(Object.keys(raw), ['system', 'volumes', 'notes']);
   assert.equal(at(raw, 'system', 'model', 'displayModelName'), 'TS-451');
   assert.equal(at(raw, 'system', 'func', 'ownContent', 'root', 'sysfan1'), '527');
   assert.equal(at(raw, 'system', 'func', 'ownContent', 'root', 'timezone'), '(GMT-05:00) Eastern Time(US &amp; Canada)');
-  const entries = at(raw, 'disks', 'Disk_Info', 'entry');
-  assert.ok(Array.isArray(entries));
-  assert.equal(entries.length, 4);
-  assert.equal(at(entries[0], 'HDNo'), '0:1');
-  assert.equal(at(entries[3], 'Temperature', 'oC'), '28');
   assert.equal(at(raw, 'volumes', 'volumeList', 'volume', 'volumeLabel'), 'DataVol1');
   assert.equal((at(raw, 'volumes', 'volumeUseList', 'volumeUse') as unknown[]).length, 2);
   assert.ok(!JSON.stringify(raw).includes('<'));
@@ -177,7 +161,6 @@ test('raw gives the answers as objects, not as XML', async t => {
 
 test('raw leaves out a page that could not be read', async t => {
   const { nas, qts } = await setup(t);
-  qts.breakDisks = true;
   const raw = await nas.raw();
   assert.deepEqual(Object.keys(raw), ['system', 'volumes', 'notes']);
 });
