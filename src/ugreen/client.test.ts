@@ -166,5 +166,6 @@ test('does not follow an HTTPS-to-HTTP downgrade', () => {
 });
 
 test('does not follow redirects to another host or unsupported protocol', () => {
+  assert.equal(isAllowedRedirect(new URL('http://nas.local:9999'), new URL('http://attacker.local:9999')), false);
   assert.equal(isAllowedRedirect(new URL('http://nas.local:9999'), new URL('ftp://nas.local:21')), false);
 });
