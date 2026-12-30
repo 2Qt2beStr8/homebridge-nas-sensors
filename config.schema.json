@@ -79,6 +79,31 @@
               "items": {
                 "type": "string"
               }
+            },
+            "brand": {
+              "title": "NAS manufacturer",
+              "type": "string",
+              "default": "ugreen",
+              "oneOf": [
+                {
+                  "title": "UGREEN",
+                  "enum": [
+                    "ugreen"
+                  ]
+                },
+                {
+                  "title": "Synology",
+                  "enum": [
+                    "synology"
+                  ]
+                },
+                {
+                  "title": "QNAP",
+                  "enum": [
+                    "qnap"
+                  ]
+                }
+              ]
             }
           }
         }
