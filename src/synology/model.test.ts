@@ -109,11 +109,11 @@ test('ignores external USB and eSATA disks but keeps internal and expansion-unit
       { id: 'sda', order: 1, status: 'normal', container: { type: 'internal' } },
       { id: 'sdb', order: 2, status: 'normal', container: { type: 'usb' } },
       { id: 'sdc', order: 3, status: 'normal', container: { type: 'esata' } },
-      { id: 'sdd', order: 4, status: 'normal', container: { type: 'expansion' } },
+      { id: 'sdd', order: 4, status: 'normal', container: { type: 'expansion', order: 2 } },
     ],
     volumes: [],
     storagePools: [],
   };
   const status = toStatus({ info: INFO, storage }, 'en');
-  assert.deepEqual(status.drives?.map(({ key }) => key), ['drive-1', 'drive-4-4']);
+  assert.deepEqual(status.drives?.map(({ key }) => key), ['drive-1', 'drive-2-4']);
 });
