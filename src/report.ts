@@ -34,6 +34,9 @@ export function anonymous(value: unknown, key = ''): unknown {
   const field = key.toLowerCase();
   const isHarmless = HARMLESS.has(field)
     || (field === 'label' && SAFE_LABEL.test(value))
+    || (field === 'desc' && /^(?:SHR|RAID)[- ]?\d+$/i.test(value))
+    || (field === 'device_type' && /^shr_with_\d+_disk_protect$/i.test(value))
+    || (/^(?:cpu_tempc|sys_tempc|sysfan\d+|sysfan\d+_stat|fan_fail\d+)$/i.test(field) && /^\d{1,3}$/.test(value))
     || SYSTEM_NAME.test(value);
   return isHarmless ? value : `(text, ${value.length} characters)`;
 }
