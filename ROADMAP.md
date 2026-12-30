@@ -23,4 +23,5 @@ Do you miss something? [Tell us your wish](https://github.com/2Qt2beStr8/homebri
 
 - Beta releases are for gathering feedback and for tests with real devices.
 - Every version has to pass the automatic tests on Node.js 22, 24 and 26, and with a real Homebridge.
+- The GitHub release workflow only stages the npm package. A maintainer must review and approve the staged package with two-factor authentication before it becomes publicly installable.
 - The [testing status](README.md#testing-status) in the README says what has really been tested. Automatic tests alone do not count as a test with a real NAS.
