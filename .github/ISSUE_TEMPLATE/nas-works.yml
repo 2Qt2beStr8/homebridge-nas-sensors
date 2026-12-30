@@ -21,6 +21,7 @@ body:
     id: tested
     attributes:
       label: What works
+      description: "Sleep test: let the drives spin down once without the plugin, then with it running, and tick the last box if they still go to sleep after the usual time. Please write in the notes if they do not, and what Apple Home shows while they sleep."
       options:
         - label: Connection and login
         - label: Search for NAS finds it
