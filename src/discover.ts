@@ -16,6 +16,8 @@ const DOCKER = /^(docker|br-|veth)/i;
 
 /** The usual port of the web interface of every brand. */
 export const PORTS: Record<Brand, string> = { ugreen: '9999', synology: '5000', qnap: '8080' };
+/** Further ports that are asked, too. A real UGREEN DXP2800 had 5002 without its owner having chosen it. */
+export const ALSO: readonly Custom[] = [{ brand: 'ugreen', scheme: 'http', port: '5002' }];
 /** Pages that answer without a login. Nothing is sent but the request itself. */
 const PATHS: Record<Brand, string> = {
   ugreen: '/ugreen/v1/verify/heartbeat',
@@ -117,23 +119,32 @@ export function makeProbe(ports: Record<Brand, string> = PORTS): Probe {
   };
 }
 
-/** Asks every address for every brand, and for an own port if one was typed, a limited number at the same time. */
+/**
+ * Asks every address for every brand, the further ports and an own port if one was typed, a limited number at the same time.
+ * A NAS that answers on more than one port is listed once: with the typed port, else with the usual one.
+ */
 export async function discover(addresses: string[], probe: Probe = makeProbe(), concurrency = CONCURRENCY, custom?: Custom): Promise<Found[]> {
-  const tasks = addresses.flatMap(address => [
-    ...BRAND_IDS.map(brand => ({ brand, address, custom: undefined as Custom | undefined })),
-    ...(custom ? [{ brand: custom.brand, address, custom }] : []),
-  ]);
-  const found: Found[] = [];
+  const same = (other: Custom): boolean => other.brand === custom?.brand && other.scheme === custom.scheme && other.port === custom.port;
+  const ways: { brand: Brand; own?: Custom; rank: number }[] = [
+    ...(custom ? [{ brand: custom.brand, own: custom, rank: 0 }] : []),
+    ...BRAND_IDS.map(brand => ({ brand, rank: 1 })),
+    ...ALSO.filter(other => !same(other)).map(own => ({ brand: own.brand, own, rank: 2 })),
+  ];
+  const tasks = addresses.flatMap(ip => ways.map(way => ({ ...way, ip })));
+  const hits = new Map<string, Found & { rank: number }>();
   let next = 0;
   const worker = async (): Promise<void> => {
     for (let task = tasks[next++]; task; task = tasks[next++]) {
-      const { brand, address, custom: own } = task;
-      if (await probe(brand, address, own)) {
-        // With an own port, the address has to say it, and https if that was typed.
-        found.push({ brand, address: own ? `${own.scheme === 'https' ? 'https://' : ''}${address}:${own.port}` : address });
+      const { brand, ip, own, rank } = task;
+      if (await probe(brand, ip, own) && rank < (hits.get(`${brand} ${ip}`)?.rank ?? Infinity)) {
+        // With another port, the address has to say it, and https if that was typed.
+        const address = own ? `${own.scheme === 'https' ? 'https://' : ''}${ip}:${own.port}` : ip;
+        hits.set(`${brand} ${ip}`, { brand, address, rank });
       }
     }
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, tasks.length) }, () => worker()));
-  return found.sort((a, b) => BRAND_IDS.indexOf(a.brand) - BRAND_IDS.indexOf(b.brand) || a.address.localeCompare(b.address, 'en', { numeric: true }));
+  return [...hits.values()]
+    .map(({ brand, address }) => ({ brand, address }))
+    .sort((a, b) => BRAND_IDS.indexOf(a.brand) - BRAND_IDS.indexOf(b.brand) || a.address.localeCompare(b.address, 'en', { numeric: true }));
 }

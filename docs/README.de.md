@@ -101,7 +101,7 @@ Der Knopf **NAS suchen** auf der Einstellungsseite sucht in deinem Netzwerk nach
 
 - **Nur auf Knopfdruck.** Das Plugin sucht nie von selbst.
 - **Nur in deinem eigenen Netzwerk:** in den privaten IPv4-Netzen des Rechners, auf dem Homebridge läuft, höchstens 254 Adressen pro Netz, ohne Docker-Netze. Es laufen höchstens 64 Anfragen gleichzeitig, und jede gibt nach einer Sekunde auf.
-- **Ohne Anmeldung:** Die Suche fragt nur den üblichen Port jeder Marke ab (UGREEN 9999, Synology 5000, QNAP 8080), mit einer einfachen Anfrage. Sie schickt keinen Benutzernamen und kein Passwort. Auch der Rechner, auf dem Homebridge läuft, wird gefragt, weil Homebridge oft auf dem NAS selbst liegt. Nutzt dein NAS einen eigenen Port, trag zuerst die Adresse mit Port ein: Dann fragt die Suche diesen Port mit ab.
+- **Ohne Anmeldung:** Die Suche fragt nur den üblichen Port jeder Marke ab (UGREEN 9999 und 5002, Synology 5000, QNAP 8080), mit einer einfachen Anfrage. Sie schickt keinen Benutzernamen und kein Passwort. Auch der Rechner, auf dem Homebridge läuft, wird gefragt, weil Homebridge oft auf dem NAS selbst liegt. Hast du den Port deines NAS geändert, trag die Adresse mit Port ein und teste die Verbindung.
 - **Nichts gefunden?** Trag die Adresse von Hand ein. Läuft Homebridge in Docker, braucht der Container den Netzwerkmodus `host`, sonst sieht er nur das Netz von Docker.
 
 ## Das erscheint in der Home-App

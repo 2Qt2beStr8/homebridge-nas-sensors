@@ -134,3 +134,12 @@ test('only a port that is not the usual one counts as an own port', () => {
     assert.equal(typedPort('ugreen', address), undefined);
   }
 });
+
+test('UGREEN is also asked on port 5002, and a NAS is listed only once', async () => {
+  const answering = (ports: (string | undefined)[]): Probe => async (brand, _address, custom) => brand === 'ugreen' && ports.includes(custom?.port);
+  assert.deepEqual(await discover(['10.0.0.7'], answering(['5002'])), [{ brand: 'ugreen', address: '10.0.0.7:5002' }]);
+  // The usual port (no own port) wins over 5002, and a typed port wins over both.
+  assert.deepEqual(await discover(['10.0.0.7'], answering([undefined, '5002'])), [{ brand: 'ugreen', address: '10.0.0.7' }]);
+  const typed = typedPort('ugreen', '10.0.0.7:8123');
+  assert.deepEqual(await discover(['10.0.0.7'], answering([undefined, '5002', '8123']), 64, typed), [{ brand: 'ugreen', address: '10.0.0.7:8123' }]);
+});
