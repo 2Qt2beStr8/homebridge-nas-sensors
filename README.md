@@ -264,7 +264,7 @@ The usual ports of the web interface:
 | `This account may not read the values` | UGREEN and Synology: the account has to be an administrator. QNAP: it needs the role "System Monitoring". |
 | `hotCpu has to be between 30 and 110` | The limit is outside the allowed range. The warning is off until you correct it in the plugin settings. The same for `hotDrive` and `hotM2`. |
 
-**Is a value missing or wrong?** Open your NAS on the settings page, then **Is a value missing or wrong?** and **Create report**. The report has the answers of your NAS without serial numbers, addresses and names of people. [Send it with this form](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-report.yml).
+**Is a value missing or wrong?** Open your NAS on the settings page, then **Is a value missing or wrong?** and **Create report**. The report keeps useful hardware values and standard drive labels, while anonymizing free-form notes, custom labels, serial numbers, addresses and names. Please check it before posting. [Send it with this form](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-report.yml).
 
 Still stuck? Turn on **Write more to the log** under **More settings** and [report a bug](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=bug-report.yml).
 
