@@ -82,7 +82,8 @@ test('the problem survives a restart without a new message, and ends 3 degrees b
   nas.status.drives = [drive(52)];
   await pass(READ_MS);
   assert.equal(homebridge.value('Problem', PROBLEM), 0);
-  assert.ok(homebridge.lines.includes('info: NAS: Solved: Drive 1: 57 °C, too hot.'));
+  // The text of a problem follows the readings, so the message names the last temperature that was too high.
+  assert.ok(homebridge.lines.includes('info: NAS: Solved: Drive 1: 53 °C, too hot.'));
 });
 
 test('a sleeping drive leaves the problem as it was', async t => {
