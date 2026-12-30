@@ -4,11 +4,13 @@ import type { Language, Login } from './nas.js';
 
 /** How the problem sensor appears in the Home app. Only a leak sensor sends a critical message. */
 export type ShowAs = 'contact' | 'leak';
+export type NasBrand = 'ugreen' | 'synology' | 'qnap';
 
 export interface NasSettings extends Login {
   /** Stays the same when the NAS gets a new name or address, so rooms and automations are kept. */
   id: string;
   name: string;
+  brand: NasBrand;
   show: ShowAs;
   /** A volume counts as full from this percentage. Undefined: never. */
   full: number | undefined;
@@ -112,6 +114,7 @@ export function readSettings(config: PlatformConfig | Record<string, unknown>): 
       ...login,
       id,
       name,
+      brand: entry['brand'] === 'synology' || entry['brand'] === 'qnap' ? entry['brand'] : 'ugreen',
       show: entry['show'] === 'leak' ? 'leak' : 'contact',
       full: readFull(entry['full']),
       offline: entry['offline'] === true,
