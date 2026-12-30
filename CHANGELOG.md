@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 
 ## 1.0.0-beta.2
 
-Synology and QNAP join UGREEN. The new brands have only been tested with sample answers of real devices and a simulated NAS, not yet with a real Synology or QNAP NAS and the Home app. Testers are wanted.
+The plugin has now been tested on a real UGREEN DXP2800 with UGOS Pro 1.22.1, with the values and the Home app. Synology and QNAP join UGREEN. The new brands have only been tested with sample answers of real devices and a simulated NAS, not yet with a real Synology or QNAP NAS and the Home app. Testers are wanted.
 
 - Synology NAS with DSM 7 and QNAP NAS with QTS: temperatures, drives, used space, fan and the problem sensor.
 - New setting `brand` for every NAS: `ugreen`, `synology` or `qnap`. Without it, a NAS is a UGREEN NAS, so existing settings, IDs and sensors keep working, with their rooms and automations.

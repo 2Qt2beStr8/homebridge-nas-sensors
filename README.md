@@ -284,7 +284,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Real Homebridge 2 with a simulated NAS: values, problems, restart | Yes, automatically with every change |
 | Values in Smart Sensors | Yes, automatically with every change |
 | Settings page in the real Homebridge UI: add, test, change and delete a NAS | Yes, automatically with every change |
-| Real UGREEN NAS and the Home app | Not yet |
+| Real UGREEN NAS and the Home app | Yes: DXP2800 with UGOS Pro 1.22.1, values and Home app |
 | Synology (DSM 7) and QNAP (QTS) | Only tested with sample data, testers wanted |
 | Search for NAS | Only with simulated NAS, not yet on a real network |
 | Warning for too high temperatures | Only with simulated values, not yet on a real NAS |

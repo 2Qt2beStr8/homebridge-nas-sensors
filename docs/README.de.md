@@ -254,7 +254,7 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Echte Homebridge 2 mit nachgebautem NAS: Werte, Probleme, Neustart | Ja, automatisch bei jeder Änderung |
 | Werte in Smart Sensors | Ja, automatisch bei jeder Änderung |
 | Einstellungsseite in der echten Homebridge-Oberfläche: NAS anlegen, testen, ändern, löschen | Ja, automatisch bei jeder Änderung |
-| Echtes NAS von UGREEN und die Home-App | Noch nicht |
+| Echtes NAS von UGREEN und die Home-App | Ja: DXP2800 mit UGOS Pro 1.22.1, Werte und Home-App |
 | Synology (DSM 7) und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
 | NAS suchen | Nur mit nachgebauten NAS, noch nicht in einem echten Netzwerk |
 | Warnung bei zu hohen Temperaturen | Nur mit nachgebauten Werten, noch nicht an einem echten NAS |
