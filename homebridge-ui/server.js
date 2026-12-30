@@ -3,7 +3,7 @@ import { HomebridgePluginUiServer } from '@homebridge/plugin-ui-utils';
 import { readBrand } from '../dist/brand.js';
 import { readLanguage, readLogin } from '../dist/config.js';
 import { createNas } from '../dist/connect.js';
-import { candidates, discover } from '../dist/discover.js';
+import { CONCURRENCY, candidates, discover, makeProbe, typedPort } from '../dist/discover.js';
 import { NasError } from '../dist/nas.js';
 import { toReport } from '../dist/report.js';
 import { describe, fanText } from '../dist/values.js';
@@ -26,9 +26,10 @@ class NasSensorsUiServer extends HomebridgePluginUiServer {
     }));
     this.onRequest('/report', payload => this.withNas(payload, async (nas, _language, brand) => ({ report: toReport(await nas.raw(), version, brand) })));
     // Only when the button "Search for NAS" is tapped. The requests carry no login.
-    this.onRequest('/discover', async () => {
+    this.onRequest('/discover', async payload => {
       try {
-        return { found: await discover(candidates()) };
+        const custom = typedPort(readBrand(payload?.brand), payload?.address);
+        return { found: await discover(candidates(), makeProbe(), CONCURRENCY, custom) };
       } catch (error) {
         return { failure: 'failed', message: error instanceof Error ? error.message : String(error) };
       }

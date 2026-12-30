@@ -2,7 +2,7 @@ import { networkInterfaces } from 'node:os';
 import type { NetworkInterfaceInfo } from 'node:os';
 import { BRAND_IDS } from './brand.js';
 import type { Brand } from './brand.js';
-import { record } from './data.js';
+import { record, text } from './data.js';
 import { ask } from './http.js';
 import { find, parseXml } from './qnap/xml.js';
 
@@ -28,7 +28,31 @@ export interface Found {
   address: string;
 }
 
-export type Probe = (brand: Brand, address: string) => Promise<boolean>;
+/** A port that is not the usual one, for one brand. */
+export interface Custom {
+  brand: Brand;
+  scheme: 'http' | 'https';
+  port: string;
+}
+
+export type Probe = (brand: Brand, address: string, custom?: Custom) => Promise<boolean>;
+
+/** The own port from what is already in the address field. Undefined without a port, or with the usual one. */
+export function typedPort(brand: Brand, value: unknown): Custom | undefined {
+  const entered = text(value);
+  if (!entered) {
+    return undefined;
+  }
+  const full = entered.includes('://') ? entered : `http://${entered}`;
+  if (!URL.canParse(full)) {
+    return undefined;
+  }
+  const { protocol, port } = new URL(full);
+  if (!port || (protocol !== 'http:' && protocol !== 'https:') || (protocol === 'http:' && port === PORTS[brand])) {
+    return undefined;
+  }
+  return { brand, scheme: protocol === 'https:' ? 'https' : 'http', port };
+}
 
 const toNumber = (ip: string): number => ip.split('.').reduce((sum, part) => sum * 256 + Number(part), 0);
 const toIp = (number: number): string => [24, 16, 8, 0].map(shift => Math.floor(number / 2 ** shift) % 256).join('.');
@@ -40,8 +64,8 @@ function isPrivate(ip: string): boolean {
 }
 
 /**
- * The addresses of the private IPv4 networks of this computer, without its own and without Docker networks.
- * Not more than 254 per network.
+ * The addresses of the private IPv4 networks of this computer, without Docker networks. Not more than 254 per network.
+ * The own address counts too: Homebridge often runs on the NAS itself.
  */
 export function candidates(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = networkInterfaces()): string[] {
   const found = new Set<string>();
@@ -61,10 +85,7 @@ export function candidates(interfaces: NodeJS.Dict<NetworkInterfaceInfo[]> = net
       const size = 2 ** (32 - prefix);
       const base = Math.floor(toNumber(item.address) / size) * size;
       for (let host = 1; host < size - 1; host++) {
-        const ip = toIp(base + host);
-        if (ip !== item.address) {
-          found.add(ip);
-        }
+        found.add(toIp(base + host));
       }
     }
   }
@@ -85,9 +106,10 @@ function recognize(brand: Brand, body: string): boolean {
 }
 
 export function makeProbe(ports: Record<Brand, string> = PORTS): Probe {
-  return async (brand, address) => {
+  return async (brand, address, custom) => {
     try {
-      const answer = await ask(new URL(PATHS[brand], `http://${address}:${ports[brand]}`), { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const origin = `${custom?.scheme ?? 'http'}://${address}:${custom?.port ?? ports[brand]}`;
+      const answer = await ask(new URL(PATHS[brand], origin), { signal: AbortSignal.timeout(TIMEOUT_MS) });
       return recognize(brand, answer.body);
     } catch {
       return false;
@@ -95,15 +117,20 @@ export function makeProbe(ports: Record<Brand, string> = PORTS): Probe {
   };
 }
 
-/** Asks every address for every brand, a limited number at the same time. */
-export async function discover(addresses: string[], probe: Probe = makeProbe(), concurrency = CONCURRENCY): Promise<Found[]> {
-  const tasks = addresses.flatMap(address => BRAND_IDS.map((brand): Found => ({ brand, address })));
+/** Asks every address for every brand, and for an own port if one was typed, a limited number at the same time. */
+export async function discover(addresses: string[], probe: Probe = makeProbe(), concurrency = CONCURRENCY, custom?: Custom): Promise<Found[]> {
+  const tasks = addresses.flatMap(address => [
+    ...BRAND_IDS.map(brand => ({ brand, address, custom: undefined as Custom | undefined })),
+    ...(custom ? [{ brand: custom.brand, address, custom }] : []),
+  ]);
   const found: Found[] = [];
   let next = 0;
   const worker = async (): Promise<void> => {
     for (let task = tasks[next++]; task; task = tasks[next++]) {
-      if (await probe(task.brand, task.address)) {
-        found.push(task);
+      const { brand, address, custom: own } = task;
+      if (await probe(brand, address, own)) {
+        // With an own port, the address has to say it, and https if that was typed.
+        found.push({ brand, address: own ? `${own.scheme === 'https' ? 'https://' : ''}${address}:${own.port}` : address });
       }
     }
   };

@@ -217,7 +217,7 @@
     searchFailure = '';
     render();
     try {
-      const answer = await homebridge.request('/discover', {});
+      const answer = await homebridge.request('/discover', { brand: brandOf(draft), address: draft.address });
       if (answer?.failure) searchFailure = answer.message || tr('That did not work', 'Das hat nicht geklappt');
       else hits = list(answer?.found);
     } catch (error) {
@@ -344,7 +344,7 @@
     button(busy === 'search' ? tr('Searching…', 'Suche läuft…') : tr('Search for NAS', 'NAS suchen'), () => void searchNas(), 'secondary', { disabled: Boolean(busy) }),
     busy === 'search' && element('div', { className: 'ns-help', role: 'status' }, tr('Searching your network. This can take up to a minute…', 'Dein Netzwerk wird durchsucht. Das kann bis zu einer Minute dauern…')),
     searchFailure && element('div', { className: 'ns-note', role: 'alert', style: 'margin-top: .5rem' }, `${tr('Error', 'Fehler')}: ${searchFailure}`),
-    hits && hits.length === 0 && element('div', { className: 'ns-note', role: 'status', style: 'margin-top: .5rem' }, tr('No NAS found. You can enter the address by hand. If Homebridge runs in Docker, the container needs the network mode “host”.', 'Kein NAS gefunden. Du kannst die Adresse von Hand eintragen. Läuft Homebridge in Docker, braucht der Container den Netzwerkmodus „host“.')),
+    hits && hits.length === 0 && element('div', { className: 'ns-note', role: 'status', style: 'margin-top: .5rem' }, tr('No NAS found. If your NAS uses its own port, enter the address with the port, for example 192.168.1.20:5002, and search again, or just test the connection. If Homebridge runs in Docker, the container needs the network mode “host”.', 'Kein NAS gefunden. Nutzt dein NAS einen eigenen Port, trag die Adresse mit Port ein, zum Beispiel 192.168.1.20:5002, und suche noch einmal, oder teste direkt die Verbindung. Läuft Homebridge in Docker, braucht der Container den Netzwerkmodus „host“.')),
     hits && hits.length > 0 && [
       element('div', { className: 'ns-help', role: 'status' }, tr(`Found: ${hits.length}. Tap one to fill in brand and address.`, `Gefunden: ${hits.length}. Tippe auf einen Treffer, um Marke und Adresse einzutragen.`)),
       ...hits.map(hit => button(`${BRANDS[hit.brand]?.label ?? hit.brand}, ${hit.address}`, () => pick(hit), 'secondary', { className: 'btn btn-secondary ns-hit' })),
