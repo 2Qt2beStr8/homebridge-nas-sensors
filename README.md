@@ -55,7 +55,7 @@ A NAS usually stands in a corner and beeps when a drive fails. If nobody is ther
 | **Speed of the fan** | Not visible, but plugins such as [Smart Sensors](https://github.com/2Qt2beStr8/homebridge-smart-sensors) can use it |
 
 - **Only reads:** the plugin never changes anything on your NAS.
-- **Lets drives sleep:** it leaves out the SMART queries, because they wake up sleeping drives.
+- **Drive standby:** the plugin avoids direct SMART queries where possible. QNAP reads the QTS SMART page; whether this wakes sleeping drives has not yet been verified.
 - **No false alarms:** a problem has to be there in two readings, a too high temperature for 10 minutes, and a restart of Homebridge does not report it twice.
 - **No cloud:** everything stays in your network.
 
@@ -278,6 +278,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 ## Known limitations
 
 - UGREEN, Synology and QNAP have no official interface for other programs. The plugin uses the ones of the web interfaces, which can change with an update of the NAS.
+- **QNAP drive standby:** the plugin reads the QTS SMART page. Whether this wakes sleeping drives has not yet been verified; please report what you observe on a real QNAP.
 - Accounts with two-factor authentication do not work.
 - If Homebridge runs on the NAS itself, it cannot report that the NAS is off.
 - The words of a notification come from Apple Home.
