@@ -143,9 +143,6 @@ export class FakeQts {
     if (page === SYSTEM_PATH) {
       return [200, SYSTEM_XML];
     }
-    if (page === DISKS_PATH) {
-      return this.breakDisks ? [500, `${HEAD}${AUTH}</QDocRoot>\n`] : [200, DISKS_XML];
-    }
     if (page === VOLUMES_PATH) {
       return this.breakVolumes ? [500, `${HEAD}${AUTH}</QDocRoot>\\n`] : [200, VOLUMES_XML];
     }
