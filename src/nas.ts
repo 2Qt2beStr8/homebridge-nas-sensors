@@ -97,6 +97,8 @@ export interface Login {
   username: string;
   password: string;
   language: Language;
+  /** Verify the HTTPS certificate. False by default for compatibility with NAS self-signed certificates. */
+  verifyTls?: boolean;
 }
 
 export interface Log {
