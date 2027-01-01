@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 ## 1.0.0-beta.12
 
 - With more than one NAS, the names of the sensors start with the name of the NAS, for example `DS213 Drive 1`. Names that you have given in the Home app stay. With one NAS, nothing changes.
-- README: tested with a Synology DS213+ with DSM 6.
+- README: tested with a Synology DS213+ with DSM 6. On a DXP2800, the drives stayed asleep after an update and a restart, so the kept login works.
 
 ## 1.0.0-beta.11
 

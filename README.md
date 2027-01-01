@@ -282,7 +282,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 ## Known limitations
 
 - UGREEN, Synology and QNAP have no official interface for other programs. The plugin uses the ones of the web interfaces, which can change with an update of the NAS.
-- **Login and sleeping drives (UGREEN):** every new login wakes sleeping drives once. The plugin keeps its login across restarts, but signs in anew when UGOS no longer accepts it, and **Test the connection** in the settings always signs in. On a DXP2800, the drives fell asleep while the plugin was reading every minute. Whether UGOS accepts the kept login after a restart is not yet confirmed.
+- **Login and sleeping drives (UGREEN):** every new login wakes sleeping drives once. The plugin keeps its login across restarts, but signs in anew when UGOS no longer accepts it, and **Test the connection** in the settings always signs in. On a DXP2800, the drives fell asleep while the plugin was reading every minute. After an update and a restart of the child bridge, the drives of the DXP2800 stayed asleep.
 - **Synology drive standby:** on a DS213+ with DSM 6, a login and the question about the device access the drives, the storage list does not. So the plugin asks about the device only once for each login. Whether the storage list wakes sleeping drives is not yet known, because the drives of the test device never went to standby.
 - **Synology system temperature:** off by default. With **Read the system temperature**, the drives are accessed every minute. Without it, there is no temperature of the NAS itself, no overheating warning from DSM, and the limit for CPU and system has nothing to check.
 - **QNAP drive standby:** not yet tested on a real device; please report what you observe.
