@@ -46,7 +46,7 @@ test('uses defaults', () => {
   assert.deepEqual(problems, []);
   assert.equal(complete, true);
   assert.deepEqual(devices, [{
-    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, hotCpu: undefined, hotDrive: undefined, hotM2: undefined, verifyTls: false, readDrives: true, readPools: true, desktopConnection: true, offline: false, hide: new Set(),
+    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, hotCpu: undefined, hotDrive: undefined, hotM2: undefined, verifyTls: false, readSystemTemperature: false, readDrives: true, readPools: true, desktopConnection: true, offline: false, hide: new Set(),
   }]);
 });
 

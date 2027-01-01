@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.11
+
+- Synology with DSM 6: the login works now. Before, it failed with `Synology answered with code 102`.
+- Synology: asking about the device accesses the drives, reading the storage list does not (measured on a DS213+ with DSM 6). The device is now asked only once for each login, and the login is kept across restarts. Whether reading the storage list wakes sleeping drives is not yet known.
+- Synology: the temperature and the overheating warning of the NAS itself are now off by default. The new setting **Read the system temperature** turns them on again. Drive temperatures are not affected.
+
 ## 1.0.0-beta.10
 
 - UGREEN: the login is kept in the storage folder of Homebridge and used again after a restart or an update, as long as UGOS accepts it. A new login, which wakes sleeping drives, is then only needed if UGOS has forgotten the old one. Whether UGOS accepts it after a restart is not yet confirmed on a real device.

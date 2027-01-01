@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong>Your NAS in Apple Home: temperatures, drives and used space, and a notification when something is wrong.</strong><br>
-  For UGREEN NAS with UGOS Pro, Synology NAS with DSM 7 and QNAP NAS with QTS. Synology and QNAP have only been tested with sample data so far.
+  For UGREEN NAS with UGOS Pro, Synology NAS with DSM 6 or 7 and QNAP NAS with QTS. Synology and QNAP have only been tested with sample data so far.
 </p>
 
 <p align="center">
@@ -109,7 +109,7 @@ These ideas are planned. There is no date, and plans can change.
 | --- | --- |
 | Homebridge | 1.8.x or 2.x |
 | Node.js | 22 (22.12 or later), 24 or 26 |
-| NAS | UGREEN with UGOS Pro, for example of the DXP series, Synology with DSM 7, or QNAP with QTS |
+| NAS | UGREEN with UGOS Pro, for example of the DXP series, Synology with DSM 6 or 7, or QNAP with QTS |
 | Account on the NAS | UGREEN and Synology: local administrator. QNAP: a normal local account with the role "System Monitoring", not an administrator. Always without two-factor authentication |
 
 ## Setup
@@ -231,6 +231,7 @@ The settings page writes this for you. Example for `config.json`:
 
 | Setting | Meaning |
 | --- | --- |
+| `readSystemTemperature` | Synology only. `true` reads the temperature and the overheating warning of the NAS itself, which accesses the drives every minute. Default: `false` |
 | `brand` | `ugreen`, `synology` or `qnap`. Without it, the NAS is a UGREEN NAS |
 | `address` | IP address or name of the NAS. Without a port, the usual one of the brand is used (see below). A port that you enter wins |
 | `show` | `contact` (normal) or `leak` (critical) |
@@ -254,7 +255,7 @@ The usual ports of the web interface:
 ## Security
 
 - The plugin only talks to your NAS, in your own network. It only reads values. It sends nothing to the internet and collects no data.
-- **The account:** on UGREEN and Synology it is an administrator, because the values are only shown to administrators. On QNAP, a normal account with the role "System Monitoring" is enough. The password is stored in the `config.json` of Homebridge, in plain text. On UGREEN, the plugin also keeps its current login (not the password, only a scrambled check value that shows whether it has changed) in the folder `nas-sensors` next to it, readable only by the user of Homebridge. So create an account just for the plugin, use a password that you use nowhere else, and do not share your backups.
+- **The account:** on UGREEN and Synology it is an administrator, because the values are only shown to administrators. On QNAP, a normal account with the role "System Monitoring" is enough. The password is stored in the `config.json` of Homebridge, in plain text. On UGREEN and Synology, the plugin also keeps its current login (not the password, only a scrambled check value that shows whether it has changed) in the folder `nas-sensors` next to it, readable only by the user of Homebridge. So create an account just for the plugin, use a password that you use nowhere else, and do not share your backups.
 - **The connection:** UGOS encrypts the password for the login, also without HTTPS. Synology gets the password in the body of the request, and QNAP wants it in base64, which is no protection. So use `https://` for these two if you can. By default, the plugin accepts a NAS HTTPS certificate without checking it, to keep working with self-signed certificates. In each NAS settings page you can turn on **Verify the HTTPS certificate**. Do this only when the certificate is trusted by Node.js; for a self-signed certificate, add its issuing CA to Node.js' trust store first. When verification is off, a device on the network could impersonate your NAS.
 - **The search for NAS** sends no login, and only runs when you tap the button.
 - **Not a replacement for backups:** a message can fail to arrive, for example without power or internet.
@@ -280,7 +281,9 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 
 - UGREEN, Synology and QNAP have no official interface for other programs. The plugin uses the ones of the web interfaces, which can change with an update of the NAS.
 - **Login and sleeping drives (UGREEN):** every new login wakes sleeping drives once. The plugin keeps its login across restarts, but signs in anew when UGOS no longer accepts it, and **Test the connection** in the settings always signs in. On a DXP2800, the drives fell asleep while the plugin was reading every minute. Whether UGOS accepts the kept login after a restart is not yet confirmed.
-- **Synology and QNAP drive standby:** not yet tested on a real device; please report what you observe.
+- **Synology drive standby:** on a DS213+ with DSM 6, a login and the question about the device access the drives, the storage list does not. So the plugin asks about the device only once for each login. Whether the storage list wakes sleeping drives is not yet known, because the drives of the test device never went to standby.
+- **Synology system temperature:** off by default. With **Read the system temperature**, the drives are accessed every minute. Without it, there is no temperature of the NAS itself, no overheating warning from DSM, and the limit for CPU and system has nothing to check.
+- **QNAP drive standby:** not yet tested on a real device; please report what you observe.
 - Accounts with two-factor authentication do not work.
 - If Homebridge runs on the NAS itself, it cannot report that the NAS is off.
 - The words of a notification come from Apple Home.
@@ -295,7 +298,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Values in Smart Sensors | Yes, automatically with every change |
 | Settings page in the real Homebridge UI: add, test, change and delete a NAS | Yes, automatically with every change |
 | Real UGREEN NAS and the Home app | Yes: DXP2800 with UGOS Pro 1.22.1, values and Home app |
-| Synology (DSM 7) and QNAP (QTS) | Only tested with sample data, testers wanted |
+| Synology (DSM 6 and 7) and QNAP (QTS) | Only tested with sample data, testers wanted |
 | Search for NAS | Yes: finds a real UGREEN DXP2800 in the network |
 | Warning for too high temperatures | Yes: on a real UGREEN DXP2800 |
 | UPS | Not yet |

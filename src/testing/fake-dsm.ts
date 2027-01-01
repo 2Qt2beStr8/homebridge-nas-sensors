@@ -77,6 +77,8 @@ export class FakeDsm {
   /** Every session ID that has been handed out. */
   readonly issued: string[] = [];
   logins = 0;
+  /** DSM 6: the login is only known at /webapi/auth.cgi. */
+  dsm6 = false;
   /** Login answers with this error code. */
   loginError: number | undefined;
   twoFactor = false;
@@ -103,7 +105,7 @@ export class FakeDsm {
         this.calls.push(`${form.get('api') ?? ''}.${form.get('method') ?? ''}`);
         this.versions.push(`${form.get('api') ?? ''}@${form.get('version') ?? ''}`);
         response.setHeader('content-type', this.webPage ? 'text/html' : 'application/json');
-        response.end(this.answer(form));
+        response.end(this.answer(form, new URL(request.url ?? '/', this.address).pathname));
       });
     });
   }
@@ -128,13 +130,16 @@ export class FakeDsm {
     await new Promise<void>(resolve => this.server.close(() => resolve()));
   }
 
-  private answer(form: URLSearchParams): string {
+  private answer(form: URLSearchParams, path: string): string {
     if (this.webPage) {
       return '<html>Not a NAS</html>';
     }
     const fail = (code: number): string => JSON.stringify({ error: { code }, success: false });
     const api = form.get('api') ?? '';
     if (api === 'SYNO.API.Auth') {
+      if (this.dsm6 && path !== '/webapi/auth.cgi') {
+        return fail(102);
+      }
       this.logins++;
       if (form.get('version') !== VERSIONS.get(api)) {
         return fail(104);

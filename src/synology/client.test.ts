@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import type { Failure, Login } from '../nas.js';
+import type { Session } from '../session.js';
 import { FakeDsm } from '../testing/fake-dsm.js';
 import { SynologyNas } from './client.js';
 
@@ -28,7 +29,7 @@ const failsWith = (kind: Failure) => (error: unknown): boolean => {
 };
 
 test('signs in once and reads all values', async t => {
-  const { nas, dsm } = await setup(t);
+  const { nas, dsm } = await setup(t, { readSystemTemperature: true });
   const status = await nas.read();
   assert.equal(status.model, 'DS918+');
   assert.equal(status.version, 'DSM 7.0-41222');
@@ -116,7 +117,8 @@ for (const [code, kind] of CODES) {
     const { nas, dsm } = await setup(t);
     dsm.loginError = code;
     await assert.rejects(nas.read(), failsWith(kind));
-    assert.equal(dsm.logins, 1);
+    // Code 102 is also the answer of DSM 6 at the new address, so the old one is asked, too.
+    assert.equal(dsm.logins, code === 102 ? 2 : 1);
   });
 }
 
@@ -232,4 +234,50 @@ test('neither the password nor the session gets into the log or an error', async
   assert.ok(!all.includes('wrong password'));
   assert.ok(dsm.issued.length > 0);
   assert.ok(dsm.issued.every(sid => !all.includes(sid)));
+});
+
+test('signs in to DSM 6 at its own address', async t => {
+  const { nas, dsm } = await setup(t);
+  dsm.dsm6 = true;
+  assert.equal((await nas.read()).model, 'DS918+');
+  assert.deepEqual(dsm.requests.slice(0, 2), ['POST /webapi/entry.cgi', 'POST /webapi/auth.cgi']);
+  assert.equal(dsm.logins, 1);
+});
+
+test('asks about the device only once, and leaves out its temperature', async t => {
+  const { nas, dsm } = await setup(t);
+  await nas.read();
+  const status = await nas.read();
+  assert.equal(status.model, 'DS918+');
+  assert.deepEqual(status.temperatures, []);
+  assert.equal(dsm.calls.filter(call => call === 'SYNO.DSM.Info.getinfo').length, 1);
+  assert.equal(dsm.calls.filter(call => call === 'SYNO.Storage.CGI.Storage.load_info').length, 2);
+});
+
+test('with the system temperature, asks about the device every time', async t => {
+  const { nas, dsm } = await setup(t, { readSystemTemperature: true });
+  await nas.read();
+  await nas.read();
+  assert.equal(dsm.calls.filter(call => call === 'SYNO.DSM.Info.getinfo').length, 2);
+});
+
+test('after a restart, reads only the storage list, and signs in anew if DSM has forgotten the login', async t => {
+  const { dsm, login } = await setup(t);
+  let kept: Session | undefined;
+  const store = { load: () => kept, save: (session: Session) => { kept = session; } };
+  const quiet = { debug: () => undefined, info: () => undefined, warn: () => undefined };
+  const start = (change: Partial<Login> = {}) => {
+    const nas = new SynologyNas({ ...login, ...change }, quiet, store);
+    t.after(() => nas.close());
+    return nas;
+  };
+  await start().read();
+  assert.ok(!JSON.stringify(kept).includes(dsm.password));
+  dsm.calls.length = 0;
+  assert.equal((await start().read()).model, 'DS918+');
+  assert.deepEqual(dsm.calls, ['SYNO.Storage.CGI.Storage.load_info']);
+  dsm.expire();
+  assert.equal((await start().read()).model, 'DS918+');
+  assert.equal(dsm.logins, 2);
+  await assert.rejects(start({ password: 'changed' }).read(), failsWith('refused'));
 });

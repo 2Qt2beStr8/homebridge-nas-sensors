@@ -177,7 +177,7 @@
     problem = '';
     render();
     try {
-      const answer = await homebridge.request(path, { brand: brandOf(draft), address: draft.address, username: draft.username, password: draft.password, language: german ? 'de' : 'en', verifyTls: draft.verifyTls === true });
+      const answer = await homebridge.request(path, { brand: brandOf(draft), address: draft.address, username: draft.username, password: draft.password, language: german ? 'de' : 'en', verifyTls: draft.verifyTls === true, readSystemTemperature: draft.readSystemTemperature === true });
       if (!answer?.failure) return answer;
       failure = failureText(answer);
     } catch (error) {
@@ -449,7 +449,7 @@
       hot[key] = limit;
     }
     return {
-      ...draft, id: asText(draft.id) || newId(), name, brand: brandOf(draft), address: asText(draft.address), username: asText(draft.username), verifyTls: draft.verifyTls === true, show: draft.show === 'leak' ? 'leak' : 'contact', full, ...hot, offline: draft.offline === true, hide: list(draft.hide),
+      ...draft, id: asText(draft.id) || newId(), name, brand: brandOf(draft), address: asText(draft.address), username: asText(draft.username), verifyTls: draft.verifyTls === true, readSystemTemperature: draft.readSystemTemperature === true, show: draft.show === 'leak' ? 'leak' : 'contact', full, ...hot, offline: draft.offline === true, hide: list(draft.hide),
     };
   };
 
@@ -490,6 +490,11 @@
         element('input', { type: 'checkbox', id: 'verifyTls', checked: draft.verifyTls === true, on: { change: event => { draft.verifyTls = event.target.checked; } } }),
         element('span', {}, tr('Verify the HTTPS certificate', 'HTTPS-Zertifikat prüfen'))),
       element('div', { className: 'ns-help' }, tr('Turn this on only if the NAS certificate is trusted by Node.js. With a self-signed certificate, leave it off unless you have added its CA to the Node.js trust store.', 'Nur einschalten, wenn Node.js dem Zertifikat des NAS vertraut. Bei einem selbstsignierten Zertifikat ausgeschaltet lassen, außer du hast dessen CA zum Zertifikatsspeicher von Node.js hinzugefügt.'))),
+    brandOf(draft) === 'synology' && element('div', { className: 'ns-field' },
+      element('label', { className: 'ns-check' },
+        element('input', { type: 'checkbox', id: 'readSystemTemperature', checked: draft.readSystemTemperature === true, on: { change: event => { draft.readSystemTemperature = event.target.checked; } } }),
+        element('span', {}, tr('Read the system temperature', 'Systemtemperatur lesen'))),
+      element('div', { className: 'ns-help' }, tr('Adds the temperature and the overheating warning of the NAS itself. Reading them accesses the drives every minute, so they probably never go to standby.', 'Zeigt zusätzlich die Temperatur und die Überhitzungswarnung des NAS selbst. Sie abzufragen greift jede Minute auf die Festplatten zu, dann schlafen sie vermutlich nie ein.'))),
     accountHelp(),
     element('div', { className: 'ns-field' }, button(tr('Test connection', 'Verbindung testen'), () => void testNas(), found ? 'secondary' : 'primary', { disabled: Boolean(busy) })),
     resultBox(),

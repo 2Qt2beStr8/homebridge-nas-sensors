@@ -16,7 +16,7 @@
     <a href="https://github.com/2Qt2beStr8/homebridge-nas-sensors/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/@2qt2bestr8/homebridge-nas-sensors.svg?style=flat-square" alt="license"></a>
 </p>
 
-Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro, von Synology mit DSM 7 und von QNAP mit QTS. Synology und QNAP sind bisher nur mit Beispieldaten getestet. Es ist kostenlos und Open Source.
+Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro, von Synology mit DSM 6 oder 7 und von QNAP mit QTS. Synology und QNAP sind bisher nur mit Beispieldaten getestet. Es ist kostenlos und Open Source.
 
 > [!NOTE]
 > Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. Synology und QNAP sind nur mit Beispieldaten getestet, Tester werden gesucht. Rückmeldungen sind sehr willkommen.
@@ -75,7 +75,7 @@ Diese Ideen sind geplant. Einen Termin gibt es nicht, und Pläne können sich ä
 
 - ein laufendes **Homebridge**, Version 1.8 oder 2
 - **Node.js** 22 (ab 22.12), 24 oder 26
-- ein **NAS von UGREEN** mit UGOS Pro (zum Beispiel aus der DXP-Reihe), von **Synology** mit DSM 7 oder von **QNAP** mit QTS
+- ein **NAS von UGREEN** mit UGOS Pro (zum Beispiel aus der DXP-Reihe), von **Synology** mit DSM 6 oder 7 oder von **QNAP** mit QTS
 - darauf ein **lokales Konto** ohne Zwei-Faktor-Anmeldung: bei UGREEN und Synology mit Administratorrechten, bei QNAP ein normales Konto mit der Rolle „System Monitoring“, kein Administrator
 
 ## Installation Schritt für Schritt
@@ -166,7 +166,9 @@ Wählst du kritisch, gib dem NAS deshalb in der Home-App einen eigenen Raum, zum
 - **Festplatten in einer Erweiterungseinheit** (Synology) bekommen die Nummer der Einheit in den Namen, zum Beispiel „Festplatte 1-2“.
 - **Dein bisheriges NAS:** Ein NAS ohne die Einstellung `brand` ist ein UGREEN NAS. Seine ID und seine Sensoren bleiben, wie sie waren. Räume und Automationen bleiben also erhalten.
 - **Anmeldung und schlafende Festplatten (UGREEN):** Jede neue Anmeldung weckt schlafende Festplatten einmal. Das Plugin behält seine Anmeldung über Neustarts, meldet sich aber neu an, wenn UGOS sie nicht mehr annimmt, und **Verbindung testen** in den Einstellungen meldet sich immer neu an. An einem DXP2800 sind die Platten eingeschlafen, während das Plugin jede Minute gelesen hat. Ob UGOS die behaltene Anmeldung nach einem Neustart annimmt, ist noch nicht bestätigt.
-- **Synology, QNAP und Festplatten-Ruhezustand:** Noch nicht an einem echten Gerät getestet. Rückmeldungen sind willkommen.
+- **Synology und Festplatten-Ruhezustand:** An einer DS213+ mit DSM 6 greifen die Anmeldung und die Abfrage der Geräteinfo auf die Platten zu, die Speicherliste nicht. Deshalb fragt das Plugin die Geräteinfo nur einmal je Anmeldung ab. Ob die Speicherliste schlafende Platten weckt, ist noch offen, weil die Platten des Testgeräts nie in den Ruhezustand gegangen sind.
+- **Synology-Systemtemperatur:** Standardmäßig aus. Mit **Systemtemperatur lesen** wird jede Minute auf die Platten zugegriffen. Ohne den Schalter gibt es keine Temperatur des NAS selbst, keine Überhitzungswarnung von DSM, und der Grenzwert für CPU und System hat nichts zu prüfen.
+- **QNAP und Festplatten-Ruhezustand:** Noch nicht an einem echten Gerät getestet. Rückmeldungen sind willkommen.
 - **Updates des NAS:** UGREEN, Synology und QNAP haben keine offizielle Schnittstelle für andere Programme. Das Plugin nutzt die der Weboberflächen, und die können sich mit einem Update ändern.
 - **Homebridge auf dem NAS:** Dann kann das Plugin nicht melden, dass das NAS aus ist.
 - **M.2-Grenzwert:** Er gilt nur für Laufwerke, deren Schlüssel mit `m2-` beginnt. Ein Laufwerk mit einem anderen Schlüssel wird nach dem Grenzwert für Festplatten beurteilt.
@@ -202,6 +204,7 @@ Die Einstellungsseite schreibt das für dich. Beispiel für die `config.json`:
 
 | Einstellung | Bedeutung |
 | --- | --- |
+| `readSystemTemperature` | Nur Synology. `true` liest die Temperatur und die Überhitzungswarnung des NAS selbst, dabei wird jede Minute auf die Platten zugegriffen. Standard: `false` |
 | `brand` | `ugreen`, `synology` oder `qnap`. Fehlt sie, ist das NAS ein UGREEN NAS |
 | `address` | IP-Adresse oder Name des NAS. Ohne Port gilt der übliche Port der Marke (siehe unten). Ein Port, den du einträgst, hat Vorrang |
 | `show` | `contact` (normal) oder `leak` (kritisch) |
@@ -225,7 +228,7 @@ Die üblichen Ports der Weboberfläche:
 ## Sicherheit
 
 - Das Plugin spricht nur mit deinem NAS, in deinem eigenen Netzwerk. Es liest nur Werte. Es schickt nichts ins Internet und sammelt keine Daten.
-- **Das Konto:** Bei UGREEN und Synology ist es ein Administrator, weil die Werte nur Administratoren gezeigt werden. Bei QNAP reicht ein normales Konto mit der Rolle „System Monitoring“. Das Passwort steht im Klartext in der `config.json` von Homebridge. Bei UGREEN behält das Plugin außerdem seine laufende Anmeldung (nicht das Passwort, nur einen verschlüsselten Prüfwert, an dem es eine Änderung erkennt) im Ordner `nas-sensors` daneben, lesbar nur für den Benutzer von Homebridge. Lege deshalb ein eigenes Konto nur für das Plugin an, nimm ein Passwort, das du sonst nirgends benutzt, und gib deine Sicherungen nicht weiter.
+- **Das Konto:** Bei UGREEN und Synology ist es ein Administrator, weil die Werte nur Administratoren gezeigt werden. Bei QNAP reicht ein normales Konto mit der Rolle „System Monitoring“. Das Passwort steht im Klartext in der `config.json` von Homebridge. Bei UGREEN und Synology behält das Plugin außerdem seine laufende Anmeldung (nicht das Passwort, nur einen verschlüsselten Prüfwert, an dem es eine Änderung erkennt) im Ordner `nas-sensors` daneben, lesbar nur für den Benutzer von Homebridge. Lege deshalb ein eigenes Konto nur für das Plugin an, nimm ein Passwort, das du sonst nirgends benutzt, und gib deine Sicherungen nicht weiter.
 - **Die Verbindung:** UGOS verschlüsselt das Passwort bei der Anmeldung, auch ohne HTTPS. Synology bekommt das Passwort im Rumpf der Anfrage, und QNAP will es in base64, das ist kein Schutz. Nimm bei diesen beiden deshalb `https://`, wenn es geht. Standardmäßig nimmt das Plugin ein HTTPS-Zertifikat des NAS ungeprüft an, damit selbstsignierte Zertifikate weiter funktionieren. In den Einstellungen jedes NAS kannst du **HTTPS-Zertifikat prüfen** einschalten. Das solltest du nur tun, wenn Node.js dem Zertifikat vertraut; bei einem selbstsignierten Zertifikat musst du zuerst dessen ausstellende CA zum Zertifikatsspeicher von Node.js hinzufügen. Ist die Prüfung ausgeschaltet, könnte ein Gerät im Netzwerk dein NAS vortäuschen.
 - **Die Suche nach NAS** schickt keine Anmeldung und läuft nur, wenn du auf den Knopf tippst.
 - **Kein Ersatz für Sicherungen:** Eine Meldung kann ausbleiben, zum Beispiel ohne Strom oder Internet.
@@ -265,7 +268,7 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Werte in Smart Sensors | Ja, automatisch bei jeder Änderung |
 | Einstellungsseite in der echten Homebridge-Oberfläche: NAS anlegen, testen, ändern, löschen | Ja, automatisch bei jeder Änderung |
 | Echtes NAS von UGREEN und die Home-App | Ja: DXP2800 mit UGOS Pro 1.22.1, Werte und Home-App |
-| Synology (DSM 7) und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
+| Synology (DSM 6 und 7) und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
 | NAS suchen | Ja: findet ein echtes UGREEN DXP2800 im Netzwerk |
 | Warnung bei zu hohen Temperaturen | Ja: an einem echten UGREEN DXP2800 |
 | USV | Noch nicht |
