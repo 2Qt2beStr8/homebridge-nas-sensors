@@ -34,7 +34,8 @@ Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in A
 </p>
 
 <p>
-  <img src="images/de/list.png" alt="Einstellungsseite mit einem Beispiel-NAS: Liste der NAS" width="300">
+  <img src="images/de/list.png" alt="Einstellungsseite mit einem UGREEN und einer Synology" width="300">
+  <img src="images/de/search.png" alt="Einstellungsseite: NAS suchen, Marke und Adresse einer Synology" width="300">
 </p>
 
 <p>
