@@ -336,7 +336,7 @@
       render();
     } } },
     ...Object.entries(BRANDS).map(([value, { label }]) => element('option', { value, selected: value === brandOf(draft) }, label))),
-    brandOf(draft) !== 'ugreen' && element('div', { className: 'ns-note', role: 'status', style: 'margin-top: .5rem' }, tr('Not yet tested on a real device. Feedback is welcome.', 'Noch nicht an einem echten Gerät getestet. Rückmeldungen sind willkommen.'),
+    brandOf(draft) === 'qnap' && element('div', { className: 'ns-note', role: 'status', style: 'margin-top: .5rem' }, tr('Not yet tested on a real device. Feedback is welcome.', 'Noch nicht an einem echten Gerät getestet. Rückmeldungen sind willkommen.'),
       ' ', tr('Without https:// at the start of the address, the password is sent without encryption.', 'Ohne https:// am Anfang der Adresse wird das Passwort unverschlüsselt übertragen.')));
 
   /** A search for NAS in the own network. It runs only when this button is tapped. */

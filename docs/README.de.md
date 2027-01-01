@@ -19,7 +19,7 @@
 Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro, von Synology mit DSM 6 oder 7 und von QNAP mit QTS. Es läuft auch mit älteren DiskStations mit DSM 6. DSM 7 und QNAP sind bisher nur mit Beispieldaten getestet. Es ist kostenlos und Open Source.
 
 > [!NOTE]
-> Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. An einer Synology DS213+ mit DSM 6 klappt die Anmeldung. DSM 7 und QNAP sind nur mit Beispieldaten getestet, Tester werden gesucht. Rückmeldungen sind sehr willkommen.
+> Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. An einer Synology DS213+ mit DSM 6 klappen die Anmeldung und die Werte in der Home-App. DSM 7 und QNAP sind nur mit Beispieldaten getestet, Tester werden gesucht. Rückmeldungen sind sehr willkommen.
 
 <p align="center">
   <img src="how-it-works.de.svg" alt="Das Plugin läuft in Homebridge, liest dein NAS einmal pro Minute und zeigt die Werte in der Home-App." width="640">
@@ -121,6 +121,8 @@ Jedes NAS ist ein Gerät mit mehreren Sensoren. In den Einstellungen des Geräts
 Was es ist, steht im Homebridge-Log. Kommt ein weiteres Problem dazu, während der Sensor schon an ist, geht er für fünf Sekunden aus. So bekommst du eine neue Mitteilung.
 
 **Belegter Speicher** erscheint als Feuchtigkeitssensor, weil HomeKit dafür nichts Passendes hat. Die Zahl ist der belegte Speicher in Prozent. Stört dich das, nimm bei den Volumes den Haken weg. Der Sensor „Problem“ überwacht sie trotzdem.
+
+**Bei mehr als einem NAS** beginnen die Namen der Sensoren mit dem Namen des NAS, zum Beispiel „DS213 Festplatte 1“.
 
 ## Zu heiß
 
@@ -268,7 +270,7 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Werte in Smart Sensors | Ja, automatisch bei jeder Änderung |
 | Einstellungsseite in der echten Homebridge-Oberfläche: NAS anlegen, testen, ändern, löschen | Ja, automatisch bei jeder Änderung |
 | Echtes NAS von UGREEN und die Home-App | Ja: DXP2800 mit UGOS Pro 1.22.1, Werte und Home-App |
-| Synology mit DSM 6 | Ja: DS213+ mit DSM 6.2.4, Anmeldung und Verbindungstest |
+| Synology mit DSM 6 | Ja: DS213+ mit DSM 6.2.4, Anmeldung, Werte und Home-App |
 | Synology mit DSM 7 und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
 | NAS suchen | Ja: findet ein echtes UGREEN DXP2800 im Netzwerk |
 | Warnung bei zu hohen Temperaturen | Ja: an einem echten UGREEN DXP2800 |

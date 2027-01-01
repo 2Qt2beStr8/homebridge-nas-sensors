@@ -24,6 +24,8 @@ export interface NasSettings extends Login {
   hotM2: number | undefined;
   /** Also report when the NAS does not answer. */
   offline: boolean;
+  /** There are several NAS, so the names of the sensors start with the name of theirs. */
+  prefix?: boolean;
   /** Keys of values that do not appear in the Home app. */
   hide: ReadonlySet<string>;
 }
@@ -141,6 +143,8 @@ export function readSettings(config: PlatformConfig | Record<string, unknown>): 
       id,
       name,
       brand: readBrand(entry['brand']),
+      // Counted as entered, so a typing error in one NAS does not rename the sensors of the other.
+      ...(list(block['devices']).length > 1 ? { prefix: true } : {}),
       verifyTls: entry['verifyTls'] === true,
       readSystemTemperature: entry['readSystemTemperature'] === true,
       readDrives: entry['readDrives'] !== false,

@@ -244,3 +244,10 @@ test('stops with Homebridge', async t => {
   assert.equal(nas.readings, 1);
   assert.equal(nas.isClosed, true);
 });
+
+test('with several NAS, the names of the sensors start with the name of theirs', async t => {
+  const { homebridge, start } = setup(t);
+  await start({ name: 'DXP2800' }, { devices: [{ ...settings, name: 'DXP2800' }, { ...settings, id: 'b2', name: 'DS213' }] });
+  assert.deepEqual(homebridge.sensorNames(), ['DXP2800 Problem', 'DXP2800 CPU', 'DXP2800 Drive 1', 'DXP2800 Drive 2', 'DXP2800 Volume 1']);
+  assert.equal(homebridge.value('DXP2800 Drive 1', 'Configured Name'), 'DXP2800 Drive 1');
+});

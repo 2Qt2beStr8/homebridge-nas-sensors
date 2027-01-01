@@ -24,7 +24,7 @@
 </p>
 
 > [!NOTE]
-> This is a beta. See [Testing status](#testing-status) for what has been tested so far. On a Synology DS213+ with DSM 6, signing in works. DSM 7 and QNAP have only been tested with sample data, and testers are wanted. Your feedback is very welcome.
+> This is a beta. See [Testing status](#testing-status) for what has been tested so far. On a Synology DS213+ with DSM 6, signing in and the values in the Home app work. DSM 7 and QNAP have only been tested with sample data, and testers are wanted. Your feedback is very welcome.
 
 ## Screenshots
 
@@ -155,6 +155,8 @@ Every NAS is one accessory with several sensors. In the settings of the accessor
 The Homebridge log says what it is. If another problem appears while the sensor is on, it turns off for five seconds, so that you get a new notification.
 
 **Used space** appears as a humidity sensor, because HomeKit has no type for it. The number is the used space in percent. If that bothers you, untick the volumes. The problem sensor still watches them.
+
+**With more than one NAS,** the names of the sensors start with the name of the NAS, for example "DS213 Drive 1".
 
 ## Too hot
 
@@ -298,7 +300,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Values in Smart Sensors | Yes, automatically with every change |
 | Settings page in the real Homebridge UI: add, test, change and delete a NAS | Yes, automatically with every change |
 | Real UGREEN NAS and the Home app | Yes: DXP2800 with UGOS Pro 1.22.1, values and Home app |
-| Synology with DSM 6 | Yes: DS213+ with DSM 6.2.4, login and connection test |
+| Synology with DSM 6 | Yes: DS213+ with DSM 6.2.4, sign-in, values and Home app |
 | Synology with DSM 7 and QNAP (QTS) | Only tested with sample data, testers wanted |
 | Search for NAS | Yes: finds a real UGREEN DXP2800 in the network |
 | Warning for too high temperatures | Yes: on a real UGREEN DXP2800 |

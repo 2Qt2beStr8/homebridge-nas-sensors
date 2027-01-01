@@ -96,7 +96,7 @@ export class NasAccessory {
     for (const reading of readings.values()) {
       const sensor = this.sensors.get(reading.key) ?? this.add(reading);
       if (sensor.name !== reading.name) {
-        this.label(sensor.service, reading.name);
+        this.label(sensor.service, this.sensorName(reading.name));
         sensor.name = reading.name;
       }
       this.set(sensor, reading.value, reading.value !== undefined);
@@ -164,10 +164,10 @@ export class NasAccessory {
   private add({ key, kind, name }: Item): Sensor {
     const { hap } = this.api;
     const { Characteristic: C } = hap;
-    const service = this.accessory.getServiceById(this.typeOf(kind), key) ?? this.accessory.addService(this.typeOf(kind), name, key);
+    const service = this.accessory.getServiceById(this.typeOf(kind), key) ?? this.accessory.addService(this.typeOf(kind), this.sensorName(name), key);
     const sensor: Sensor = { key, kind, name, service, value: undefined, active: true };
     this.sensors.set(key, sensor);
-    this.label(service, name);
+    this.label(service, this.sensorName(name));
     const value = this.valueOf(sensor);
     if (kind === 'volume') {
       // HomeKit has no type for used space. In other plugins, the value at least has the right name.
@@ -227,6 +227,11 @@ export class NasAccessory {
     return existing ?? this.problem.addCharacteristic(new C(nameOf('fanSpeed', this.settings.language), FAN_SPEED_UUID, {
       format: Formats.UINT16, perms: [Perms.PAIRED_READ, Perms.NOTIFY], unit: 'rpm', minValue: 0, maxValue: 65_535, minStep: 1,
     }));
+  }
+
+  /** With several NAS, the name says which one the value is from. */
+  private sensorName(name: string): string {
+    return this.settings.prefix ? homeName(`${this.settings.name} ${name}`) : name;
   }
 
   /** A name that the user has given in the Home app stays. */
