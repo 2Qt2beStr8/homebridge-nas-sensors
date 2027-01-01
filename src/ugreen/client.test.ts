@@ -94,6 +94,39 @@ test('reads the pools at the start and then rarely, and never while a drive slee
   assert.equal(reads(), 2);
 });
 
+test('does not read storage pools at startup while a hard drive sleeps', async t => {
+  let time = 0;
+  const { nas, ugos } = await setup(t, {}, () => time);
+  const drives = (ugos.pages as Record<string, unknown>)['/ugreen/v2/storage/disk/list'] as { result: { temperature: number }[] };
+  const first = drives.result[0];
+  assert.ok(first);
+  const warm = first.temperature;
+  first.temperature = 0;
+  await nas.read();
+  const poolReads = () => ugos.requests.filter(request => request.includes('/storage/pool/list')).length;
+  assert.equal(poolReads(), 0);
+  first.temperature = warm;
+  time = STORAGE_MS;
+  await nas.read();
+  assert.equal(poolReads(), 1);
+});
+
+test('can skip drive and pool reads for a standby test', async t => {
+  const { nas, ugos } = await setup(t, { readDrives: false, readPools: false });
+  const status = await nas.read();
+  assert.equal(status.drives, undefined);
+  assert.equal(status.volumes, undefined);
+  assert.ok(!ugos.requests.some(request => request.includes('/storage/disk/list')));
+  assert.ok(!ugos.requests.some(request => request.includes('/storage/pool/list')));
+});
+
+test('can close the UGOS desktop connection for a standby test', async t => {
+  const { nas, ugos } = await setup(t, { desktopConnection: false });
+  await nas.read();
+  await nas.read();
+  assert.equal(ugos.liveConnections, 0);
+});
+
 test('signs in again when the login has expired', async t => {
   const { nas, ugos } = await setup(t);
   await nas.read();

@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.8
+
+- UGREEN: do not query storage pools while any hard drive is asleep, including on the first read after startup. Pool and volume values are refreshed only after all hard drives are awake.
+- UGREEN: add independent settings to skip drive-list reads, pool reads and the persistent desktop WebSocket, so users can identify which UGOS request affects HDD standby. Existing configurations keep the previous behavior by default.
+
 ## 1.0.0-beta.7
 
 - Sleeping drives: on a real DXP2800, reading the storage pools woke the drives, and the plugin did it every minute. UGREEN pools are now read at the start and then at most every 6 hours, only while all hard drives are awake. Used space and the state of pools and volumes can be that old or older.
