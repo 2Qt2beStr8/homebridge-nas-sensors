@@ -9,6 +9,8 @@ export interface Session {
   address: string;
   username: string;
   clientId: string;
+  /** Tells whether the password is still the same, without containing it. */
+  check: string;
   /** Where the NAS answers. It can differ from the address after a redirect. */
   origin: string;
   token: string;
@@ -32,8 +34,8 @@ export function sessionFile(storage: () => string, id: string, warn: (message: s
     load(): Session | undefined {
       try {
         const saved = record(JSON.parse(readFileSync(file(), 'utf8')));
-        const [address, username, clientId, origin, token] = ['address', 'username', 'clientId', 'origin', 'token'].map(key => text(saved[key]));
-        return address && username && clientId && origin && token ? { address, username, clientId, origin, token, pools: saved['pools'] } : undefined;
+        const [address, username, clientId, check, origin, token] = ['address', 'username', 'clientId', 'check', 'origin', 'token'].map(key => text(saved[key]));
+        return address && username && clientId && check && origin && token ? { address, username, clientId, check, origin, token, pools: saved['pools'] } : undefined;
       } catch {
         return undefined;
       }

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, scryptSync } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { record, text } from '../data.js';
 import { ask } from '../http.js';
@@ -90,7 +90,7 @@ export class UgreenNas implements Nas {
   /** A login wakes sleeping drives. The one from before the restart is used as long as UGOS accepts it. */
   private restore(): void {
     const saved = this.store?.load();
-    if (!saved || saved.address !== this.login.address || saved.username !== this.login.username || !URL.canParse(saved.origin) || !URL.canParse(this.login.address)) {
+    if (!saved || saved.address !== this.login.address || saved.username !== this.login.username || saved.check !== this.check(saved.clientId) || !URL.canParse(saved.origin) || !URL.canParse(this.login.address)) {
       return;
     }
     const typed = new URL(this.login.address);
@@ -107,10 +107,15 @@ export class UgreenNas implements Nas {
     this.log.info('Using the login from before the restart.');
   }
 
+  /** Changes with the password, so that a corrected or wrong password is used at once. */
+  private check(clientId: string): string {
+    return scryptSync(this.login.password, clientId, 32).toString('base64');
+  }
+
   private remember(): void {
     if (this.token !== undefined) {
       const { address, username } = this.login;
-      this.store?.save({ address, username, clientId: this.clientId, origin: this.origin, token: this.token, pools: this.pools });
+      this.store?.save({ address, username, clientId: this.clientId, check: this.check(this.clientId), origin: this.origin, token: this.token, pools: this.pools });
     }
   }
 

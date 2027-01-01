@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import { sessionFile } from './session.js';
 
-const session = { address: 'http://nas:9999', username: 'u', clientId: 'c-WEB', origin: 'http://nas:9999', token: 't' };
+const session = { address: 'http://nas:9999', username: 'u', clientId: 'c-WEB', check: 'x', origin: 'http://nas:9999', token: 't' };
 
 function folder(t: TestContext): string {
   const path = mkdtempSync(join(tmpdir(), 'nas-'));

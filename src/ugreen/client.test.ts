@@ -274,6 +274,10 @@ test('uses the login from before a restart, so that sleeping drives are not woke
   // Another account does not get the saved login.
   await assert.rejects(start({ username: 'somebody' }).read(), failsWith('refused'));
   assert.equal(ugos.logins, 3);
+
+  // A changed password is checked at once.
+  await assert.rejects(start({ password: 'wrong' }).read(), failsWith('refused'));
+  assert.equal(ugos.logins, 4);
 });
 
 test('allows an HTTP-to-HTTPS redirect on the same NAS', () => {
