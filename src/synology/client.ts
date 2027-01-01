@@ -97,7 +97,9 @@ export class SynologyNas implements Nas {
       notes.push(`The page "storage" could not be read: ${error.message}`);
     }
     // A new login in the meantime has dropped the kept answer.
-    await this.readInfo();
+    if (this.info === undefined) {
+      await this.readInfo();
+    }
     this.remember();
     return { pages: { info: this.info, ...(storage === undefined ? {} : { storage }) }, notes };
   }
