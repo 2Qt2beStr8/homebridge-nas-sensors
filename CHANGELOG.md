@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.13
+
+- **Search for NAS**: a tap on a hit now writes the port into the address field too, for example `192.168.1.20:5000`.
+- README: screenshots with a UGREEN and a Synology, and the search is tested with both.
+
 ## 1.0.0-beta.12
 
 - With more than one NAS, the names of the sensors start with the name of the NAS, for example `DS213 Drive 1`. Names that you have given in the Home app stay. With one NAS, nothing changes.

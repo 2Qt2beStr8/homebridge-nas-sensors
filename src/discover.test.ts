@@ -43,7 +43,7 @@ test('finds a UGREEN, a Synology and a QNAP NAS, and sends no login', async t =>
     await qts.stop();
   });
   const found = await discover(['127.0.0.1'], makeProbe({ ugreen: ugreen.port, synology: portOf(dsm.address), qnap: portOf(qts.address) }));
-  assert.deepEqual(found, [{ brand: 'ugreen', address: '127.0.0.1' }, { brand: 'synology', address: '127.0.0.1' }, { brand: 'qnap', address: '127.0.0.1' }]);
+  assert.deepEqual(found, [{ brand: 'ugreen', address: '127.0.0.1:9999' }, { brand: 'synology', address: '127.0.0.1:5000' }, { brand: 'qnap', address: '127.0.0.1:8080' }]);
   assert.deepEqual(ugreen.requests, ['GET /ugreen/v1/verify/heartbeat']);
   assert.deepEqual(dsm.requests, ['GET /webapi/query.cgi']);
   assert.deepEqual(dsm.urls, ['/webapi/query.cgi?api=SYNO.API.Info&version=1&method=query&query=SYNO.API.Auth']);
@@ -85,7 +85,7 @@ test('at most 64 requests run at the same time', async () => {
     active--;
     return brand === 'ugreen' && address === '10.0.0.7';
   };
-  assert.deepEqual(await discover(addresses, probe), [{ brand: 'ugreen', address: '10.0.0.7' }]);
+  assert.deepEqual(await discover(addresses, probe), [{ brand: 'ugreen', address: '10.0.0.7:9999' }]);
   assert.equal(most, 64);
   assert.equal(active, 0);
 });
