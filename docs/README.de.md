@@ -42,6 +42,11 @@ Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in A
   <img src="images/home/used-space.png" alt="Apple Home mit dem belegten Speicher der NAS-Volumes" width="300">
 </p>
 
+<p>
+  <img src="images/home/problem-contact.png" alt="Apple Home: der Problemsensor einer Synology als Kontaktsensor, geschlossen" width="300">
+  <img src="images/home/problem-leak.png" alt="Apple Home: der Problemsensor eines UGREEN NAS als Wassersensor, kein Leck" width="300">
+</p>
+
 ## Wozu?
 
 Ein NAS steht meistens in einer Ecke und piept, wenn eine Festplatte ausfällt. Ist niemand da, hört es niemand. Dieses Plugin holt das NAS in die Home-App: Ein Sensor meldet Probleme mit einer normalen Mitteilung, ohne eine weitere App und ohne Cloud. Temperaturen und belegter Speicher sind auch dabei, für Automationen und für den schnellen Blick.
@@ -272,7 +277,7 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Echtes NAS von UGREEN und die Home-App | Ja: DXP2800 mit UGOS Pro 1.22.1, Werte und Home-App |
 | Synology mit DSM 6 | Ja: DS213+ mit DSM 6.2.4, Anmeldung, Werte und Home-App |
 | Synology mit DSM 7 und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
-| NAS suchen | Ja: findet ein echtes UGREEN DXP2800 im Netzwerk |
+| NAS suchen | Ja: findet ein echtes UGREEN DXP2800 und eine echte Synology DS213+ im Netzwerk |
 | Warnung bei zu hohen Temperaturen | Ja: an einem echten UGREEN DXP2800 |
 | USV | Noch nicht |
 
