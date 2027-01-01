@@ -10,7 +10,7 @@
 
 <p align="center">
   <strong>Your NAS in Apple Home: temperatures, drives and used space, and a notification when something is wrong.</strong><br>
-  For UGREEN NAS with UGOS Pro, Synology NAS with DSM 6 or 7 and QNAP NAS with QTS. Synology and QNAP have only been tested with sample data so far.
+  For UGREEN NAS with UGOS Pro, Synology NAS with DSM 6 or 7 and QNAP NAS with QTS. It also works with older DiskStations with DSM 6. DSM 7 and QNAP have only been tested with sample data so far.
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 </p>
 
 > [!NOTE]
-> This is a beta. See [Testing status](#testing-status) for what has been tested so far. Synology and QNAP have only been tested with sample data, and testers are wanted. Your feedback is very welcome.
+> This is a beta. See [Testing status](#testing-status) for what has been tested so far. On a Synology DS213+ with DSM 6, signing in works. DSM 7 and QNAP have only been tested with sample data, and testers are wanted. Your feedback is very welcome.
 
 ## Screenshots
 
@@ -298,12 +298,13 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Values in Smart Sensors | Yes, automatically with every change |
 | Settings page in the real Homebridge UI: add, test, change and delete a NAS | Yes, automatically with every change |
 | Real UGREEN NAS and the Home app | Yes: DXP2800 with UGOS Pro 1.22.1, values and Home app |
-| Synology (DSM 6 and 7) and QNAP (QTS) | Only tested with sample data, testers wanted |
+| Synology with DSM 6 | Yes: DS213+ with DSM 6.2.4, login and connection test |
+| Synology with DSM 7 and QNAP (QTS) | Only tested with sample data, testers wanted |
 | Search for NAS | Yes: finds a real UGREEN DXP2800 in the network |
 | Warning for too high temperatures | Yes: on a real UGREEN DXP2800 |
 | UPS | Not yet |
 
-Does it work for you? [Tell us what works](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Especially with a Synology or QNAP NAS.
+Does it work for you? [Tell us what works](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Especially with a Synology with DSM 7 or a QNAP NAS.
 
 ## Support the project
 

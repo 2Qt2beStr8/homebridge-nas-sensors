@@ -16,10 +16,10 @@
     <a href="https://github.com/2Qt2beStr8/homebridge-nas-sensors/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/@2qt2bestr8/homebridge-nas-sensors.svg?style=flat-square" alt="license"></a>
 </p>
 
-Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro, von Synology mit DSM 6 oder 7 und von QNAP mit QTS. Synology und QNAP sind bisher nur mit Beispieldaten getestet. Es ist kostenlos und Open Source.
+Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in Apple Home**: Temperaturen, Festplatten und belegter Speicher, dazu eine Mitteilung, wenn etwas nicht stimmt. Es ist für NAS von UGREEN mit UGOS Pro, von Synology mit DSM 6 oder 7 und von QNAP mit QTS. Es läuft auch mit älteren DiskStations mit DSM 6. DSM 7 und QNAP sind bisher nur mit Beispieldaten getestet. Es ist kostenlos und Open Source.
 
 > [!NOTE]
-> Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. Synology und QNAP sind nur mit Beispieldaten getestet, Tester werden gesucht. Rückmeldungen sind sehr willkommen.
+> Das ist eine Beta. Unter [Teststand](#teststand) steht, was bisher getestet ist. An einer Synology DS213+ mit DSM 6 klappt die Anmeldung. DSM 7 und QNAP sind nur mit Beispieldaten getestet, Tester werden gesucht. Rückmeldungen sind sehr willkommen.
 
 <p align="center">
   <img src="how-it-works.de.svg" alt="Das Plugin läuft in Homebridge, liest dein NAS einmal pro Minute und zeigt die Werte in der Home-App." width="640">
@@ -268,12 +268,13 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Werte in Smart Sensors | Ja, automatisch bei jeder Änderung |
 | Einstellungsseite in der echten Homebridge-Oberfläche: NAS anlegen, testen, ändern, löschen | Ja, automatisch bei jeder Änderung |
 | Echtes NAS von UGREEN und die Home-App | Ja: DXP2800 mit UGOS Pro 1.22.1, Werte und Home-App |
-| Synology (DSM 6 und 7) und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
+| Synology mit DSM 6 | Ja: DS213+ mit DSM 6.2.4, Anmeldung und Verbindungstest |
+| Synology mit DSM 7 und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
 | NAS suchen | Ja: findet ein echtes UGREEN DXP2800 im Netzwerk |
 | Warnung bei zu hohen Temperaturen | Ja: an einem echten UGREEN DXP2800 |
 | USV | Noch nicht |
 
-Läuft das Plugin bei dir? [Schreib uns, was funktioniert](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Besonders mit einem NAS von Synology oder QNAP.
+Läuft das Plugin bei dir? [Schreib uns, was funktioniert](https://github.com/2Qt2beStr8/homebridge-nas-sensors/issues/new?template=nas-works.yml). Besonders mit einer Synology mit DSM 7 oder einem NAS von QNAP.
 
 ## Projekt unterstützen
 
