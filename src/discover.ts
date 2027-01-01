@@ -133,8 +133,8 @@ export async function discover(addresses: string[], probe: Probe = makeProbe(), 
     for (let task = tasks[next++]; task; task = tasks[next++]) {
       const { brand, ip, own, rank } = task;
       if (await probe(brand, ip, own) && rank < (hits.get(`${brand} ${ip}`)?.rank ?? Infinity)) {
-        // With another port, the address has to say it, and https if that was typed.
-        const address = own ? `${own.scheme === 'https' ? 'https://' : ''}${ip}:${own.port}` : ip;
+        // The address always says the port, so that it can be seen. And https if that was typed.
+        const address = `${own?.scheme === 'https' ? 'https://' : ''}${ip}:${own?.port ?? PORTS[brand]}`;
         hits.set(`${brand} ${ip}`, { brand, address, rank });
       }
     }

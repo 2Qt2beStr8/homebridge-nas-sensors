@@ -41,6 +41,11 @@
   <img src="https://raw.githubusercontent.com/2Qt2beStr8/homebridge-nas-sensors/main/docs/images/home/used-space.png" alt="Apple Home showing the used space of NAS volumes" width="300">
 </p>
 
+<p>
+  <img src="https://raw.githubusercontent.com/2Qt2beStr8/homebridge-nas-sensors/main/docs/images/home/problem-contact.png" alt="Apple Home: the problem sensor of a Synology as a contact sensor, closed" width="300">
+  <img src="https://raw.githubusercontent.com/2Qt2beStr8/homebridge-nas-sensors/main/docs/images/home/problem-leak.png" alt="Apple Home: the problem sensor of a UGREEN NAS as a leak sensor, no leak" width="300">
+</p>
+
 ## Why
 
 A NAS usually stands in a corner and beeps when a drive fails. If nobody is there, nobody hears it. This plugin brings the NAS into the Home app: a sensor reports problems with a normal notification, without another app and without a cloud. Temperatures and used space are there as well, for automations and for a quick look.
@@ -302,7 +307,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 | Real UGREEN NAS and the Home app | Yes: DXP2800 with UGOS Pro 1.22.1, values and Home app |
 | Synology with DSM 6 | Yes: DS213+ with DSM 6.2.4, sign-in, values and Home app |
 | Synology with DSM 7 and QNAP (QTS) | Only tested with sample data, testers wanted |
-| Search for NAS | Yes: finds a real UGREEN DXP2800 in the network |
+| Search for NAS | Yes: finds a real UGREEN DXP2800 and a real Synology DS213+ in the network |
 | Warning for too high temperatures | Yes: on a real UGREEN DXP2800 |
 | UPS | Not yet |
 

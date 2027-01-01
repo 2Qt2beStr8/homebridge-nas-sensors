@@ -34,12 +34,18 @@ Mit diesem Plugin für [Homebridge](https://homebridge.io) kommt **dein NAS in A
 </p>
 
 <p>
-  <img src="images/de/list.png" alt="Einstellungsseite mit einem Beispiel-NAS: Liste der NAS" width="300">
+  <img src="images/de/list.png" alt="Einstellungsseite mit einem UGREEN und einer Synology" width="300">
+  <img src="images/de/search.png" alt="Einstellungsseite: NAS suchen, Marke und Adresse einer Synology" width="300">
 </p>
 
 <p>
   <img src="images/home/temperatures.png" alt="Apple Home mit den Temperatursensoren des NAS" width="300">
   <img src="images/home/used-space.png" alt="Apple Home mit dem belegten Speicher der NAS-Volumes" width="300">
+</p>
+
+<p>
+  <img src="images/home/problem-contact.png" alt="Apple Home: der Problemsensor einer Synology als Kontaktsensor, geschlossen" width="300">
+  <img src="images/home/problem-leak.png" alt="Apple Home: der Problemsensor eines UGREEN NAS als Wassersensor, kein Leck" width="300">
 </p>
 
 ## Wozu?
@@ -272,7 +278,7 @@ Die Formulare sind auf Englisch, du kannst sie aber **gerne auf Deutsch ausfüll
 | Echtes NAS von UGREEN und die Home-App | Ja: DXP2800 mit UGOS Pro 1.22.1, Werte und Home-App |
 | Synology mit DSM 6 | Ja: DS213+ mit DSM 6.2.4, Anmeldung, Werte und Home-App |
 | Synology mit DSM 7 und QNAP (QTS) | Nur mit Beispieldaten getestet, Tester gesucht |
-| NAS suchen | Ja: findet ein echtes UGREEN DXP2800 im Netzwerk |
+| NAS suchen | Ja: findet ein echtes UGREEN DXP2800 und eine echte Synology DS213+ im Netzwerk |
 | Warnung bei zu hohen Temperaturen | Ja: an einem echten UGREEN DXP2800 |
 | USV | Noch nicht |
 
