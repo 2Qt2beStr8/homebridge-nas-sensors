@@ -57,7 +57,7 @@ Ein NAS steht meistens in einer Ecke und piept, wenn eine Festplatte ausfällt. 
 | **Drehzahl des Lüfters** | Nicht sichtbar, aber Plugins wie [Smart Sensors](https://github.com/2Qt2beStr8/homebridge-smart-sensors) können sie nutzen |
 
 - **Liest nur:** Das Plugin ändert nie etwas auf deinem NAS.
-- **Festplatten-Ruhezustand:** Das Plugin verzichtet, wo möglich, auf direkte SMART-Abfragen. QNAP liest die QTS-SMART-Seite; ob dadurch schlafende Festplatten aufwachen, ist noch nicht geprüft.
+- **Festplatten-Ruhezustand:** Bei UGREEN werden die Speicherpools nur selten gelesen, weil das schlafende Festplatten weckt. Eine Anmeldung weckt sie einmal. Bei QNAP werden Laufwerke und Volumes alle 6 Stunden gelesen.
 - **Kein Fehlalarm:** Ein Problem muss bei zwei Abfragen da sein, eine zu hohe Temperatur 10 Minuten lang, und ein Neustart von Homebridge meldet es nicht doppelt.
 - **Keine Cloud:** Alles bleibt in deinem Netzwerk.
 
@@ -102,7 +102,7 @@ Der Knopf **NAS suchen** auf der Einstellungsseite sucht in deinem Netzwerk nach
 
 - **Nur auf Knopfdruck.** Das Plugin sucht nie von selbst.
 - **Nur in deinem eigenen Netzwerk:** in den privaten IPv4-Netzen des Rechners, auf dem Homebridge läuft, höchstens 254 Adressen pro Netz, ohne Docker-Netze. Es laufen höchstens 64 Anfragen gleichzeitig, und jede gibt nach einer Sekunde auf.
-- **Ohne Anmeldung:** Die Suche fragt nur den üblichen Port jeder Marke ab (UGREEN 9999 und 5002, Synology 5000, QNAP 8080), mit einer einfachen Anfrage. Sie schickt keinen Benutzernamen und kein Passwort. Auch der Rechner, auf dem Homebridge läuft, wird gefragt, weil Homebridge oft auf dem NAS selbst liegt. Hast du den Port deines NAS geändert, trag die Adresse mit Port ein und teste die Verbindung.
+- **Ohne Anmeldung:** Die Suche fragt nur den üblichen Port jeder Marke ab (UGREEN 9999, Synology 5000, QNAP 8080), mit einer einfachen Anfrage. Sie schickt keinen Benutzernamen und kein Passwort. Auch der Rechner, auf dem Homebridge läuft, wird gefragt, weil Homebridge oft auf dem NAS selbst liegt. Hast du den Port deines NAS geändert, trag die Adresse mit Port ein und teste die Verbindung.
 - **Nichts gefunden?** Trag die Adresse von Hand ein. Läuft Homebridge in Docker, braucht der Container den Netzwerkmodus `host`, sonst sieht er nur das Netz von Docker.
 
 ## Das erscheint in der Home-App
@@ -156,7 +156,7 @@ Wählst du kritisch, gib dem NAS deshalb in der Home-App einen eigenen Raum, zum
 
 ## Gut zu wissen
 
-- **Abfragen:** Das Plugin liest das NAS einmal pro Minute.
+- **Abfragen:** Das Plugin liest das NAS einmal pro Minute. Ausnahmen: bei UGREEN Speicherplatz und Pool-Zustand beim Start und dann höchstens alle 6 Stunden, solange die Festplatten wach sind; bei QNAP Laufwerke und Volumes alle 6 Stunden.
 - **Kurze Pausen:** Antwortet das NAS nicht, bleiben die letzten Werte fünf Minuten lang stehen. Danach zeigt die Home-App „Keine Antwort“.
 - **Schlafende Festplatten:** Das NAS nennt eventuell keine Temperatur, solange eine Festplatte schläft. Dann bleibt die letzte stehen.
 - **Eine neue Festplatte im selben Schacht** übernimmt den Sensor der alten, mit Raum und Automationen.
@@ -165,7 +165,8 @@ Wählst du kritisch, gib dem NAS deshalb in der Home-App einen eigenen Raum, zum
 - **Externe USB-Festplatten** bleiben außen vor, weil sie kommen und gehen.
 - **Festplatten in einer Erweiterungseinheit** (Synology) bekommen die Nummer der Einheit in den Namen, zum Beispiel „Festplatte 1-2“.
 - **Dein bisheriges NAS:** Ein NAS ohne die Einstellung `brand` ist ein UGREEN NAS. Seine ID und seine Sensoren bleiben, wie sie waren. Räume und Automationen bleiben also erhalten.
-- **QNAP und Festplatten-Ruhezustand:** Das Plugin liest die QTS-SMART-Seite. Ob dadurch schlafende Festplatten aufwachen, ist noch nicht geprüft. Rückmeldungen von echten QNAP-Geräten sind willkommen.
+- **Anmeldung und schlafende Festplatten (UGREEN):** Jede Anmeldung weckt schlafende Festplatten einmal, zum Beispiel nach einem Neustart von Homebridge. Ob die minütlichen Abfragen wache Festplatten am Einschlafen hindern, ist noch nicht geprüft.
+- **Synology, QNAP und Festplatten-Ruhezustand:** Noch nicht an einem echten Gerät getestet. Rückmeldungen sind willkommen.
 - **Updates des NAS:** UGREEN, Synology und QNAP haben keine offizielle Schnittstelle für andere Programme. Das Plugin nutzt die der Weboberflächen, und die können sich mit einem Update ändern.
 - **Homebridge auf dem NAS:** Dann kann das Plugin nicht melden, dass das NAS aus ist.
 - **M.2-Grenzwert:** Er gilt nur für Laufwerke, deren Schlüssel mit `m2-` beginnt. Ein Laufwerk mit einem anderen Schlüssel wird nach dem Grenzwert für Festplatten beurteilt.

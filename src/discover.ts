@@ -16,8 +16,6 @@ const DOCKER = /^(docker|br-|veth)/i;
 
 /** The usual port of the web interface of every brand. */
 export const PORTS: Record<Brand, string> = { ugreen: '9999', synology: '5000', qnap: '8080' };
-/** Further ports that are asked, too. A real UGREEN DXP2800 had 5002 without its owner having chosen it. */
-export const ALSO: readonly Custom[] = [{ brand: 'ugreen', scheme: 'http', port: '5002' }];
 /** Pages that answer without a login. Nothing is sent but the request itself. */
 const PATHS: Record<Brand, string> = {
   ugreen: '/ugreen/v1/verify/heartbeat',
@@ -120,15 +118,13 @@ export function makeProbe(ports: Record<Brand, string> = PORTS): Probe {
 }
 
 /**
- * Asks every address for every brand, the further ports and an own port if one was typed, a limited number at the same time.
+ * Asks every address for every brand, and an own port if one was typed, a limited number at the same time.
  * A NAS that answers on more than one port is listed once: with the typed port, else with the usual one.
  */
 export async function discover(addresses: string[], probe: Probe = makeProbe(), concurrency = CONCURRENCY, custom?: Custom): Promise<Found[]> {
-  const same = (other: Custom): boolean => other.brand === custom?.brand && other.scheme === custom.scheme && other.port === custom.port;
   const ways: { brand: Brand; own?: Custom; rank: number }[] = [
     ...(custom ? [{ brand: custom.brand, own: custom, rank: 0 }] : []),
     ...BRAND_IDS.map(brand => ({ brand, rank: 1 })),
-    ...ALSO.filter(other => !same(other)).map(own => ({ brand: own.brand, own, rank: 2 })),
   ];
   const tasks = addresses.flatMap(ip => ways.map(way => ({ ...way, ip })));
   const hits = new Map<string, Found & { rank: number }>();

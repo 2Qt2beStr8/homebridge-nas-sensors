@@ -16,6 +16,12 @@ const PAGES = {
 } as const;
 type Page = keyof typeof PAGES;
 
+/**
+ * Drives and volumes may wake sleeping drives. Nobody could try this on a real QNAP yet,
+ * so they are only read at the start and then this often.
+ */
+export const STORAGE_MS = 6 * 60 * 60 * 1000;
+
 const notQnap = (): NasError => new NasError('other-device', 'At this address, there is no QNAP NAS with QTS.');
 
 /** Every answer of QTS is XML with the root element QDocRoot. */
@@ -35,8 +41,9 @@ function qdoc(answer: Answer): XmlNode {
 export class QnapNas implements Nas {
   private readonly stop = new AbortController();
   private sid: string | undefined;
+  private storage: { at: number; pages: Pages; notes: string[] } | undefined;
 
-  constructor(private readonly login: Login, private readonly log: Log) {}
+  constructor(private readonly login: Login, private readonly log: Log, private readonly now = Date.now) {}
 
   async read(): Promise<Status> {
     const { pages, notes } = await this.pages();
@@ -61,7 +68,16 @@ export class QnapNas implements Nas {
 
   private async pages(): Promise<{ pages: Pages; notes: string[] }> {
     // Without this page, it is not a QNAP NAS that we may read.
-    const pages: Pages = { system: await this.get('system') };
+    const system = await this.get('system');
+    if (!this.storage || this.now() - this.storage.at >= STORAGE_MS) {
+      this.storage = await this.readStorage();
+    }
+    return { pages: { system, ...this.storage.pages }, notes: [...this.storage.notes] };
+  }
+
+  private async readStorage(): Promise<{ at: number; pages: Pages; notes: string[] }> {
+    const at = this.now();
+    const pages: Pages = {};
     const notes: string[] = [];
     for (const page of ['disks', 'volumes'] as const) {
       try {
@@ -73,7 +89,7 @@ export class QnapNas implements Nas {
         notes.push(`The page "${page}" could not be read: ${error.message}`);
       }
     }
-    return { pages, notes };
+    return { at, pages, notes };
   }
 
   private async get(page: Page): Promise<XmlNode> {

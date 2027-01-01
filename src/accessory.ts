@@ -1,5 +1,6 @@
 import type { API, Characteristic, PlatformAccessory, Service } from 'homebridge';
 import { BRANDS, firmwareOf } from './brand.js';
+import { homeName } from './config.js';
 import type { NasSettings } from './config.js';
 import { list, record, text } from './data.js';
 import type { Status } from './nas.js';
@@ -64,7 +65,7 @@ export class NasAccessory {
     if (old) {
       accessory.removeService(old);
     }
-    const name = nameOf('problem', settings.language);
+    const name = homeName(`${settings.name} ${nameOf('problem', settings.language)}`);
     this.problem = accessory.getService(type) ?? accessory.addService(type, name, 'problem');
     this.label(this.problem, name);
     this.problemState().onGet(() => Number(this.on));
