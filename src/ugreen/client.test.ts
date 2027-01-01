@@ -127,6 +127,28 @@ test('can close the UGOS desktop connection for a standby test', async t => {
   assert.equal(ugos.liveConnections, 0);
 });
 
+test('shares the first login between concurrent reads', async t => {
+  const { nas, ugos } = await setup(t, { desktopConnection: false });
+  const [status, raw] = await Promise.all([nas.read(), nas.raw()]);
+  assert.equal(status.model, 'DXP2800');
+  assert.ok(raw['machine']);
+  assert.equal(ugos.logins, 1);
+  assert.deepEqual(ugos.requests.filter(request => request.startsWith('POST')), [
+    'POST /ugreen/v1/verify/check',
+    'POST /ugreen/v1/verify/login',
+  ]);
+});
+
+test('shares one renewed login when concurrent reads find an expired token', async t => {
+  const { nas, ugos } = await setup(t, { desktopConnection: false });
+  await nas.read();
+  ugos.expire();
+  const [first, second] = await Promise.all([nas.read(), nas.read()]);
+  assert.equal(first.model, 'DXP2800');
+  assert.equal(second.model, 'DXP2800');
+  assert.equal(ugos.logins, 2);
+});
+
 test('signs in again when the login has expired', async t => {
   const { nas, ugos } = await setup(t);
   await nas.read();

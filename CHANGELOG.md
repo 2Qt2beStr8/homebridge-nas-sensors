@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.9
+
+- UGREEN: share an in-progress login between concurrent reads, preventing duplicate authentication requests at startup or when a session expires.
+- UGREEN: do not discard a newly renewed session when another concurrent request returns an expired-token response for the previous session. This avoids unnecessary repeat logins that can wake sleeping hard drives.
+- Add regression tests for concurrent startup authentication and concurrent session renewal.
+
+
 ## 1.0.0-beta.8
 
 - UGREEN: do not query storage pools while any hard drive is asleep, including on the first read after startup. Pool and volume values are refreshed only after all hard drives are awake.
