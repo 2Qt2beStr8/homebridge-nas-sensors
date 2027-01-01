@@ -56,7 +56,7 @@ A NAS usually stands in a corner and beeps when a drive fails. If nobody is ther
 | **Speed of the fan** | Not visible, but plugins such as [Smart Sensors](https://github.com/2Qt2beStr8/homebridge-smart-sensors) can use it |
 
 - **Only reads:** the plugin never changes anything on your NAS.
-- **Drive standby:** on UGREEN, storage pools are read rarely because reading them wakes sleeping drives. A login wakes them once. QNAP drives and volumes are read every 6 hours.
+- **Drive standby:** on UGREEN, storage pools are read rarely because reading them wakes sleeping drives. A login wakes them once, so the plugin keeps it across restarts. QNAP drives and volumes are read every 6 hours.
 - **No false alarms:** a problem has to be there in two readings, a too high temperature for 10 minutes, and a restart of Homebridge does not report it twice.
 - **No cloud:** everything stays in your network.
 
@@ -254,7 +254,7 @@ The usual ports of the web interface:
 ## Security
 
 - The plugin only talks to your NAS, in your own network. It only reads values. It sends nothing to the internet and collects no data.
-- **The account:** on UGREEN and Synology it is an administrator, because the values are only shown to administrators. On QNAP, a normal account with the role "System Monitoring" is enough. The password is stored in the `config.json` of Homebridge, in plain text. So create an account just for the plugin, use a password that you use nowhere else, and do not share your backups.
+- **The account:** on UGREEN and Synology it is an administrator, because the values are only shown to administrators. On QNAP, a normal account with the role "System Monitoring" is enough. The password is stored in the `config.json` of Homebridge, in plain text. On UGREEN, the plugin also keeps its current login (not the password, only a scrambled check value that shows whether it has changed) in the folder `nas-sensors` next to it, readable only by the user of Homebridge. So create an account just for the plugin, use a password that you use nowhere else, and do not share your backups.
 - **The connection:** UGOS encrypts the password for the login, also without HTTPS. Synology gets the password in the body of the request, and QNAP wants it in base64, which is no protection. So use `https://` for these two if you can. By default, the plugin accepts a NAS HTTPS certificate without checking it, to keep working with self-signed certificates. In each NAS settings page you can turn on **Verify the HTTPS certificate**. Do this only when the certificate is trusted by Node.js; for a self-signed certificate, add its issuing CA to Node.js' trust store first. When verification is off, a device on the network could impersonate your NAS.
 - **The search for NAS** sends no login, and only runs when you tap the button.
 - **Not a replacement for backups:** a message can fail to arrive, for example without power or internet.
@@ -279,7 +279,7 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 ## Known limitations
 
 - UGREEN, Synology and QNAP have no official interface for other programs. The plugin uses the ones of the web interfaces, which can change with an update of the NAS.
-- **Login and sleeping drives (UGREEN):** every login wakes sleeping drives once, for example after a restart of Homebridge. Whether the readings of every minute keep awake drives from falling asleep is not yet verified.
+- **Login and sleeping drives (UGREEN):** every new login wakes sleeping drives once. The plugin keeps its login across restarts, but signs in anew when UGOS no longer accepts it, and **Test the connection** in the settings always signs in. On a DXP2800, the drives fell asleep while the plugin was reading every minute. Whether UGOS accepts the kept login after a restart is not yet confirmed.
 - **Synology and QNAP drive standby:** not yet tested on a real device; please report what you observe.
 - Accounts with two-factor authentication do not work.
 - If Homebridge runs on the NAS itself, it cannot report that the NAS is off.
