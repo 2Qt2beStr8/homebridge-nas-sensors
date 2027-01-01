@@ -99,6 +99,12 @@ export interface Login {
   language: Language;
   /** Verify the HTTPS certificate. False by default for compatibility with NAS self-signed certificates. */
   verifyTls?: boolean;
+  /** UGREEN only: read drive temperatures and states. Defaults to true. */
+  readDrives?: boolean;
+  /** UGREEN only: read storage pools and volume usage. Defaults to true. */
+  readPools?: boolean;
+  /** UGREEN only: keep the UGOS desktop WebSocket open for live values. Defaults to true. */
+  desktopConnection?: boolean;
 }
 
 export interface Log {

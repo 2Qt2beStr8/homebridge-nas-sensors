@@ -46,7 +46,7 @@ test('uses defaults', () => {
   assert.deepEqual(problems, []);
   assert.equal(complete, true);
   assert.deepEqual(devices, [{
-    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, hotCpu: undefined, hotDrive: undefined, hotM2: undefined, verifyTls: false, offline: false, hide: new Set(),
+    id: 'a1', name: 'NAS', brand: 'ugreen', address: 'http://192.168.1.20:9999', username: 'homebridge', password: 'secret', language: 'en', show: 'contact', full: 90, hotCpu: undefined, hotDrive: undefined, hotM2: undefined, verifyTls: false, readDrives: true, readPools: true, desktopConnection: true, offline: false, hide: new Set(),
   }]);
 });
 
@@ -97,6 +97,13 @@ test('only enables HTTPS certificate verification when explicitly requested', ()
   assert.equal(readSettings({ devices: [nas] }).devices[0]?.verifyTls, false);
   assert.equal(readSettings({ devices: [{ ...nas, verifyTls: true }] }).devices[0]?.verifyTls, true);
   assert.equal(readSettings({ devices: [{ ...nas, verifyTls: 'true' }] }).devices[0]?.verifyTls, false);
+});
+
+test('can independently disable UGREEN drive, pool and desktop reads', () => {
+  const [device] = readSettings({ devices: [{ ...nas, readDrives: false, readPools: false, desktopConnection: false }] }).devices;
+  assert.deepEqual([device?.readDrives, device?.readPools, device?.desktopConnection], [false, false, false]);
+  const [defaults] = readSettings({ devices: [nas] }).devices;
+  assert.deepEqual([defaults?.readDrives, defaults?.readPools, defaults?.desktopConnection], [true, true, true]);
 });
 
 test('reads all settings', () => {

@@ -104,7 +104,10 @@ export class UgreenNas implements Nas {
     let failed = 0;
     // One after the other: a small NAS has better things to do. The pools come last, after it is known which drives sleep.
     for (const page of ['sensors', 'cooling', 'drives', 'pools'] as const) {
-      if (page === 'pools' && !this.poolsDue(pages.drives)) {
+      if (page === 'drives' && this.login.readDrives === false) {
+        continue;
+      }
+      if (page === 'pools' && (this.login.readPools === false || !this.poolsDue(pages.drives))) {
         if (this.pools !== undefined) {
           pages.pools = this.pools;
         }
@@ -145,12 +148,12 @@ export class UgreenNas implements Nas {
   }
 
   private poolsDue(drives: unknown): boolean {
-    return this.poolsAsked === undefined || (this.now() - this.poolsAsked >= STORAGE_MS && allAwake(drives));
+    return allAwake(drives) && (this.poolsAsked === undefined || this.now() - this.poolsAsked >= STORAGE_MS);
   }
 
   /** Some values are only measured while the web interface is open. */
   private async wakeUp(): Promise<void> {
-    if (this.token === undefined) {
+    if (this.token === undefined || this.login.desktopConnection === false) {
       return;
     }
     const url = new URL(LIVE, this.origin);

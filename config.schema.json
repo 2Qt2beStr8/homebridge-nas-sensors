@@ -76,6 +76,24 @@
               "default": false,
               "description": "Turn on only if the NAS certificate is trusted by Node.js. Self-signed certificates are not trusted by default."
             },
+            "readDrives": {
+              "title": "UGREEN: Read HDD temperatures and status",
+              "type": "boolean",
+              "default": true,
+              "description": "Turn off to test whether the UGOS disk list prevents HDD standby. HDD temperature and status sensors will be unavailable."
+            },
+            "readPools": {
+              "title": "UGREEN: Read storage pools and used space",
+              "type": "boolean",
+              "default": true,
+              "description": "Turn off to avoid the UGOS storage-pool query. Volume usage and pool/volume status sensors will be unavailable. The plugin otherwise reads pools only when all HDDs are awake."
+            },
+            "desktopConnection": {
+              "title": "UGREEN: Keep desktop connection open",
+              "type": "boolean",
+              "default": true,
+              "description": "Turn off to test whether the persistent UGOS desktop WebSocket affects HDD standby. Some live system values may be unavailable."
+            },
             "show": {
               "title": "Message when there is a problem",
               "type": "string",
