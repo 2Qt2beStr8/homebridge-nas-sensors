@@ -69,6 +69,8 @@ export class UgreenNas implements Nas {
   private readonly clientId = `${randomUUID()}-WEB`;
   private origin: string;
   private token: string | undefined;
+  /** Share one authentication attempt between concurrent reads. */
+  private signingIn: Promise<void> | undefined;
   private logins = 0;
   /** The last answer about the storage pools, why it is missing, and when it was asked for. */
   private pools: unknown;
@@ -178,15 +180,19 @@ export class UgreenNas implements Nas {
     if (fresh) {
       await this.signIn();
     }
+    // Remember which token was used. Another concurrent read may already have renewed it.
+    const usedToken = this.token;
     const answer = await this.send(path);
     const result = envelope(answer);
     if (result?.code === OK) {
       return result.data;
     }
     if (answer.status === 401 || result?.code === EXPIRED) {
-      this.token = undefined;
-      this.live.close();
-      if (fresh) {
+      if (this.token === usedToken) {
+        this.token = undefined;
+        this.live.close();
+      }
+      if (fresh && this.token === undefined) {
         throw new NasError('no-permission', 'The NAS accepted the login, but does not let this account read the values.');
       }
       return this.get(path);
@@ -194,7 +200,16 @@ export class UgreenNas implements Nas {
     throw new NasError('failed', result ? `The NAS answered with code ${String(result.code)}.` : `The NAS answered with status ${answer.status}.`);
   }
 
-  private async signIn(): Promise<void> {
+  private signIn(): Promise<void> {
+    if (!this.signingIn) {
+      this.signingIn = this.performSignIn().finally(() => {
+        this.signingIn = undefined;
+      });
+    }
+    return this.signingIn;
+  }
+
+  private async performSignIn(): Promise<void> {
     const { username, password } = this.login;
     const check = await this.askForKey(username);
     const sent = check.headers['x-rsa-token'];
