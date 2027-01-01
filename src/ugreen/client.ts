@@ -5,6 +5,7 @@ import { ask } from '../http.js';
 import type { Answer } from '../http.js';
 import { NasError } from '../nas.js';
 import type { Log, Login, Nas, Status } from '../nas.js';
+import type { SessionStore } from '../session.js';
 import { encrypt, readKey } from './crypto.js';
 import { LiveConnection } from './live.js';
 import { allAwake, toStatus } from './model.js';
@@ -66,20 +67,51 @@ export class UgreenNas implements Nas {
   private readonly stop = new AbortController();
   private readonly live = new LiveConnection();
   /** UGOS ties a login to this ID. */
-  private readonly clientId = `${randomUUID()}-WEB`;
+  private clientId = `${randomUUID()}-WEB`;
   private origin: string;
   private token: string | undefined;
   /** Share one authentication attempt between concurrent reads. */
   private signingIn: Promise<void> | undefined;
   private logins = 0;
+  /** True until UGOS has accepted the login that was saved before the restart. */
+  private restored = false;
   /** The last answer about the storage pools, why it is missing, and when it was asked for. */
   private pools: unknown;
   private poolsNote: string | undefined;
   private poolsAsked: number | undefined;
 
   /** @param settleMs After the live connection has been opened, UGOS needs a moment to measure. */
-  constructor(private readonly login: Login, private readonly log: Log, private readonly settleMs = 3_000, private readonly now = Date.now) {
+  constructor(private readonly login: Login, private readonly log: Log, private readonly settleMs = 3_000, private readonly now = Date.now,
+    private readonly store?: SessionStore) {
     this.origin = login.address;
+    this.restore();
+  }
+
+  /** A login wakes sleeping drives. The one from before the restart is used as long as UGOS accepts it. */
+  private restore(): void {
+    const saved = this.store?.load();
+    if (!saved || saved.address !== this.login.address || saved.username !== this.login.username || !URL.canParse(saved.origin) || !URL.canParse(this.login.address)) {
+      return;
+    }
+    const typed = new URL(this.login.address);
+    const origin = new URL(saved.origin);
+    if (origin.origin !== typed.origin && !isAllowedRedirect(typed, origin)) {
+      return;
+    }
+    this.origin = saved.origin;
+    this.clientId = saved.clientId;
+    this.token = saved.token;
+    this.pools = saved.pools;
+    this.logins = 1;
+    this.restored = true;
+    this.log.info('Using the login from before the restart.');
+  }
+
+  private remember(): void {
+    if (this.token !== undefined) {
+      const { address, username } = this.login;
+      this.store?.save({ address, username, clientId: this.clientId, origin: this.origin, token: this.token, pools: this.pools });
+    }
   }
 
   async read(): Promise<Status> {
@@ -127,6 +159,7 @@ export class UgreenNas implements Nas {
         if (page === 'pools') {
           this.pools = pages.pools;
           this.poolsNote = undefined;
+          this.remember();
         }
       } catch (error) {
         if (!(error instanceof NasError) || error.kind !== 'failed') {
@@ -185,7 +218,15 @@ export class UgreenNas implements Nas {
     const answer = await this.send(path);
     const result = envelope(answer);
     if (result?.code === OK) {
+      this.restored = false;
       return result.data;
+    }
+    // UGOS may answer an old login with any code. Then the plugin signs in once.
+    if (this.restored && this.token === usedToken) {
+      this.restored = false;
+      this.token = undefined;
+      this.live.close();
+      return this.get(path);
     }
     if (answer.status === 401 || result?.code === EXPIRED) {
       if (this.token === usedToken) {
@@ -233,7 +274,9 @@ export class UgreenNas implements Nas {
     const token = text(data['token']);
     if (result.code === OK && token) {
       this.token = token;
+      this.restored = false;
       this.logins += 1;
+      this.remember();
       // Worth a line in the log: a login wakes sleeping drives (measured on a DXP2800).
       this.log.info(this.logins === 1 ? 'Signed in to the NAS.' : 'Signed in to the NAS again.');
       return;

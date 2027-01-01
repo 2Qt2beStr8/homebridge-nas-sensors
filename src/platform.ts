@@ -4,6 +4,7 @@ import { NasDevice } from './device.js';
 import { readSettings } from './config.js';
 import type { NasSettings, Settings } from './config.js';
 import type { Log, Nas } from './nas.js';
+import { sessionFile } from './session.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 
 export class NasSensorsPlatform implements DynamicPlatformPlugin {
@@ -34,7 +35,8 @@ export class NasSensorsPlatform implements DynamicPlatformPlugin {
 
   /** The connection that belongs to the brand of the NAS. */
   protected connect(settings: NasSettings, log: Log): Nas {
-    return createNas(settings.brand, settings, log);
+    const store = sessionFile(() => this.api.user.storagePath(), settings.id, message => log.warn(message));
+    return createNas(settings.brand, settings, log, store);
   }
 
   private start(): void {

@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.10
+
+- UGREEN: the login is kept in the storage folder of Homebridge and used again after a restart or an update, as long as UGOS accepts it. A new login, which wakes sleeping drives, is then only needed if UGOS has forgotten the old one. Whether UGOS accepts it after a restart is not yet confirmed on a real device.
+
 ## 1.0.0-beta.9
 
 - UGREEN: share an in-progress login between concurrent reads, preventing duplicate authentication requests at startup or when a session expires.

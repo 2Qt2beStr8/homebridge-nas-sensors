@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import type { TestContext } from 'node:test';
 import type { Failure, Login } from '../nas.js';
+import type { Session, SessionStore } from '../session.js';
 import { FakeUgos } from '../testing/fake-ugos.js';
 import { until } from '../testing/until.js';
 import { isAllowedRedirect, STORAGE_MS, UgreenNas } from './client.js';
@@ -227,6 +228,52 @@ test('neither the password nor the token gets into the log or an error', async t
   const all = [...lines, String(error)].join('\n');
   assert.ok(!all.includes(ugos.password));
   assert.ok(!/token=|[0-9a-f]{8}-[0-9a-f]{4}/.test(all));
+});
+
+/** A store in memory, as the file survives a restart. */
+function memory(): SessionStore {
+  let saved: Session | undefined;
+  return { load: () => saved, save: session => void (saved = structuredClone(session)) };
+}
+
+test('uses the login from before a restart, so that sleeping drives are not woken', async t => {
+  const { ugos, login } = await setup(t);
+  const lines: string[] = [];
+  const write = (message: string): void => {
+    lines.push(message);
+  };
+  const store = memory();
+  const start = (change: Partial<Login> = {}): UgreenNas => {
+    const nas = new UgreenNas({ ...login, ...change }, { debug: write, info: write, warn: write }, 10, Date.now, store);
+    t.after(() => nas.close());
+    return nas;
+  };
+  const first = start();
+  await first.read();
+  first.close();
+  // Both hard drives sleep now: the pools must not be asked, and the last answer stays.
+  ugos.pages['/ugreen/v2/storage/disk/list'].result.forEach(drive => {
+    if (drive.type === 0) {
+      drive.temperature = 0;
+    }
+  });
+  const asked = ugos.requests.length;
+  const status = await start().read();
+  assert.equal(ugos.logins, 1);
+  assert.equal(status.volumes?.length, 2);
+  assert.ok(!ugos.requests.slice(asked).some(request => /verify|storage\/pool/.test(request)));
+  assert.ok(lines.includes('Using the login from before the restart.'));
+
+  // The NAS has forgotten the login: sign in once and save the new one.
+  ugos.expire();
+  await start().read();
+  assert.equal(ugos.logins, 2);
+  await start().read();
+  assert.equal(ugos.logins, 2);
+
+  // Another account does not get the saved login.
+  await assert.rejects(start({ username: 'somebody' }).read(), failsWith('refused'));
+  assert.equal(ugos.logins, 3);
 });
 
 test('allows an HTTP-to-HTTPS redirect on the same NAS', () => {

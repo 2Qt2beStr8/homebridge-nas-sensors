@@ -57,7 +57,7 @@ Ein NAS steht meistens in einer Ecke und piept, wenn eine Festplatte ausfällt. 
 | **Drehzahl des Lüfters** | Nicht sichtbar, aber Plugins wie [Smart Sensors](https://github.com/2Qt2beStr8/homebridge-smart-sensors) können sie nutzen |
 
 - **Liest nur:** Das Plugin ändert nie etwas auf deinem NAS.
-- **Festplatten-Ruhezustand:** Bei UGREEN werden die Speicherpools nur selten gelesen, weil das schlafende Festplatten weckt. Eine Anmeldung weckt sie einmal. Bei QNAP werden Laufwerke und Volumes alle 6 Stunden gelesen.
+- **Festplatten-Ruhezustand:** Bei UGREEN werden die Speicherpools nur selten gelesen, weil das schlafende Festplatten weckt. Eine Anmeldung weckt sie einmal, deshalb behält das Plugin sie über Neustarts. Bei QNAP werden Laufwerke und Volumes alle 6 Stunden gelesen.
 - **Kein Fehlalarm:** Ein Problem muss bei zwei Abfragen da sein, eine zu hohe Temperatur 10 Minuten lang, und ein Neustart von Homebridge meldet es nicht doppelt.
 - **Keine Cloud:** Alles bleibt in deinem Netzwerk.
 
@@ -165,7 +165,7 @@ Wählst du kritisch, gib dem NAS deshalb in der Home-App einen eigenen Raum, zum
 - **Externe USB-Festplatten** bleiben außen vor, weil sie kommen und gehen.
 - **Festplatten in einer Erweiterungseinheit** (Synology) bekommen die Nummer der Einheit in den Namen, zum Beispiel „Festplatte 1-2“.
 - **Dein bisheriges NAS:** Ein NAS ohne die Einstellung `brand` ist ein UGREEN NAS. Seine ID und seine Sensoren bleiben, wie sie waren. Räume und Automationen bleiben also erhalten.
-- **Anmeldung und schlafende Festplatten (UGREEN):** Jede Anmeldung weckt schlafende Festplatten einmal, zum Beispiel nach einem Neustart von Homebridge. Ob die minütlichen Abfragen wache Festplatten am Einschlafen hindern, ist noch nicht geprüft.
+- **Anmeldung und schlafende Festplatten (UGREEN):** Jede neue Anmeldung weckt schlafende Festplatten einmal. Das Plugin behält seine Anmeldung über Neustarts, meldet sich aber neu an, wenn UGOS sie nicht mehr annimmt, und **Verbindung testen** in den Einstellungen meldet sich immer neu an. An einem DXP2800 sind die Platten eingeschlafen, während das Plugin jede Minute gelesen hat. Ob UGOS die behaltene Anmeldung nach einem Neustart annimmt, ist noch nicht bestätigt.
 - **Synology, QNAP und Festplatten-Ruhezustand:** Noch nicht an einem echten Gerät getestet. Rückmeldungen sind willkommen.
 - **Updates des NAS:** UGREEN, Synology und QNAP haben keine offizielle Schnittstelle für andere Programme. Das Plugin nutzt die der Weboberflächen, und die können sich mit einem Update ändern.
 - **Homebridge auf dem NAS:** Dann kann das Plugin nicht melden, dass das NAS aus ist.
@@ -225,7 +225,7 @@ Die üblichen Ports der Weboberfläche:
 ## Sicherheit
 
 - Das Plugin spricht nur mit deinem NAS, in deinem eigenen Netzwerk. Es liest nur Werte. Es schickt nichts ins Internet und sammelt keine Daten.
-- **Das Konto:** Bei UGREEN und Synology ist es ein Administrator, weil die Werte nur Administratoren gezeigt werden. Bei QNAP reicht ein normales Konto mit der Rolle „System Monitoring“. Das Passwort steht im Klartext in der `config.json` von Homebridge. Lege deshalb ein eigenes Konto nur für das Plugin an, nimm ein Passwort, das du sonst nirgends benutzt, und gib deine Sicherungen nicht weiter.
+- **Das Konto:** Bei UGREEN und Synology ist es ein Administrator, weil die Werte nur Administratoren gezeigt werden. Bei QNAP reicht ein normales Konto mit der Rolle „System Monitoring“. Das Passwort steht im Klartext in der `config.json` von Homebridge. Bei UGREEN behält das Plugin außerdem seine laufende Anmeldung (nicht das Passwort) im Ordner `nas-sensors` daneben, lesbar nur für den Benutzer von Homebridge. Lege deshalb ein eigenes Konto nur für das Plugin an, nimm ein Passwort, das du sonst nirgends benutzt, und gib deine Sicherungen nicht weiter.
 - **Die Verbindung:** UGOS verschlüsselt das Passwort bei der Anmeldung, auch ohne HTTPS. Synology bekommt das Passwort im Rumpf der Anfrage, und QNAP will es in base64, das ist kein Schutz. Nimm bei diesen beiden deshalb `https://`, wenn es geht. Standardmäßig nimmt das Plugin ein HTTPS-Zertifikat des NAS ungeprüft an, damit selbstsignierte Zertifikate weiter funktionieren. In den Einstellungen jedes NAS kannst du **HTTPS-Zertifikat prüfen** einschalten. Das solltest du nur tun, wenn Node.js dem Zertifikat vertraut; bei einem selbstsignierten Zertifikat musst du zuerst dessen ausstellende CA zum Zertifikatsspeicher von Node.js hinzufügen. Ist die Prüfung ausgeschaltet, könnte ein Gerät im Netzwerk dein NAS vortäuschen.
 - **Die Suche nach NAS** schickt keine Anmeldung und läuft nur, wenn du auf den Knopf tippst.
 - **Kein Ersatz für Sicherungen:** Eine Meldung kann ausbleiben, zum Beispiel ohne Strom oder Internet.
