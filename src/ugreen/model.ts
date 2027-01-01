@@ -83,6 +83,14 @@ function toDrives(page: unknown, language: Language, notes: string[]): Drive[] {
   return drives;
 }
 
+/** True if no hard drive or SATA SSD sleeps, according to the list of drives. False without a list. */
+export function allAwake(page: unknown): boolean {
+  if (page === undefined) {
+    return false;
+  }
+  return toDrives(page, 'en', []).every(drive => drive.key.startsWith('m2-') || drive.celsius !== undefined);
+}
+
 function toVolumes(page: unknown, language: Language, notes: string[]): Volume[] {
   const used = new Set<string>();
   return entries(page).flatMap(pool => {

@@ -6,16 +6,16 @@ import type { TestContext } from 'node:test';
 import type { Failure, Login } from '../nas.js';
 import { FakeUgos } from '../testing/fake-ugos.js';
 import { until } from '../testing/until.js';
-import { isAllowedRedirect, UgreenNas } from './client.js';
+import { isAllowedRedirect, STORAGE_MS, UgreenNas } from './client.js';
 
-async function setup(t: TestContext, change: Partial<Login> = {}) {
+async function setup(t: TestContext, change: Partial<Login> = {}, now = Date.now) {
   const ugos = await FakeUgos.start();
   const lines: string[] = [];
   const write = (message: string): void => {
     lines.push(message);
   };
   const login = { address: ugos.address, username: ugos.username, password: ugos.password, language: 'en', ...change } as const;
-  const nas = new UgreenNas(login, { debug: write, info: write, warn: write }, 10);
+  const nas = new UgreenNas(login, { debug: write, info: write, warn: write }, 10, now);
   t.after(async () => {
     nas.close();
     await ugos.stop();
@@ -71,6 +71,27 @@ test('keeps one live connection open, so that UGOS goes on measuring', async t =
   await new Promise(resolve => setTimeout(resolve, 50));
   await nas.read();
   assert.equal(ugos.liveConnections, 2);
+});
+
+test('reads the pools at the start and then rarely, and never while a drive sleeps', async t => {
+  let time = 0;
+  const { nas, ugos } = await setup(t, {}, () => time);
+  const reads = (): number => ugos.requests.filter(request => request.includes('/storage/pool/list')).length;
+  const first = await nas.read();
+  time = STORAGE_MS - 1;
+  assert.deepEqual((await nas.read()).volumes, first.volumes);
+  assert.equal(reads(), 1);
+  const drives = (ugos.pages as Record<string, unknown>)['/ugreen/v2/storage/disk/list'] as { result: { temperature: number }[] };
+  const [drive] = drives.result;
+  assert.ok(drive);
+  const warm = drive.temperature;
+  drive.temperature = 0;
+  time = STORAGE_MS;
+  assert.deepEqual((await nas.read()).volumes, first.volumes);
+  assert.equal(reads(), 1);
+  drive.temperature = warm;
+  await nas.read();
+  assert.equal(reads(), 2);
 });
 
 test('signs in again when the login has expired', async t => {

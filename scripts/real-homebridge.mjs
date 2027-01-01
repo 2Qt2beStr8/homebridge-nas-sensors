@@ -102,7 +102,7 @@ try {
   }, 'the values of the NAS appear', 60);
   console.log(first);
   check(first['CPU'] === 58 && first['Hard drive 1'] === 49 && first['M.2 SSD 1'] === 39, 'the temperatures are there');
-  check(first['Volume 1'] === 42 && first['Problem'] === 0, 'used space and the problem sensor are there');
+  check(first['Volume 1'] === 42 && first['My NAS Problem'] === 0, 'used space and the problem sensor are there');
   check(ugos.liveConnections === 1, 'the live connection to the NAS is open');
 
   const access = readBridgeAccess(configFile);
@@ -113,11 +113,11 @@ try {
   const value = (device, name) => values.find(item => item.device.includes(device) && item.value === name)?.reading.value;
   check(value('CPU', 'Current Temperature') === 58, 'Smart Sensors finds the temperatures');
   check(value('Volume 1', 'Used space') === 42, 'Smart Sensors finds the used space, with its right name');
-  check(value('Problem', 'Fan speed') === 865, 'Smart Sensors finds the speed of the fan');
+  check(value('My NAS Problem', 'Fan speed') === 865, 'Smart Sensors finds the speed of the fan');
 
   ugos.pages['/ugreen/v1/taskmgr/stat/get_all'].overview.cpu[0].temp = 58;
   ugos.pages['/ugreen/v2/storage/disk/list'].result[1].status = 2;
-  await until(async () => (await sensors())['Problem'] === 1, 'the problem sensor turns on', 150);
+  await until(async () => (await sensors())['My NAS Problem'] === 1, 'the problem sensor turns on', 150);
   check((await sensors())['CPU'] === 58, 'the values follow the NAS');
   check(output.includes('Problem: Hard drive 2: warning.'), 'the log says what is wrong');
   check(ugos.liveConnections === 1 && ugos.logins === 1, 'the live connection and the login last');
@@ -129,7 +129,7 @@ try {
     const list = await sensors().catch(() => ({}));
     return list['CPU'] === 58 && list;
   }, 'the restart', 60);
-  check(after['Problem'] === 1, 'a restart keeps the problem');
+  check(after['My NAS Problem'] === 1, 'a restart keeps the problem');
   check(!('Hard drive 1' in after), 'a value that is not wanted is gone');
   check(!/error|generated a warning/i.test(output.replaceAll(/\[debug\].*/g, '')), 'no errors in the log');
   await stop();

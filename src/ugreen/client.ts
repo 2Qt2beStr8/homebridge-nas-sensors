@@ -7,7 +7,7 @@ import { NasError } from '../nas.js';
 import type { Log, Login, Nas, Status } from '../nas.js';
 import { encrypt, readKey } from './crypto.js';
 import { LiveConnection } from './live.js';
-import { toStatus } from './model.js';
+import { allAwake, toStatus } from './model.js';
 
 const CHECK = '/ugreen/v1/verify/check';
 const LOGIN = '/ugreen/v1/verify/login';
@@ -25,6 +25,12 @@ const PAGES = {
 export type Page = keyof typeof PAGES;
 /** The content of every page. A page that could not be read is missing. */
 export type Pages = Partial<Record<Page, unknown>>;
+
+/**
+ * Reading the storage pools wakes sleeping drives (measured on a DXP2800). They are read at the start
+ * and then only this often, and only while all hard drives are awake anyway.
+ */
+export const STORAGE_MS = 6 * 60 * 60 * 1000;
 
 const OK = 200;
 /** UGOS answers with this number when the login has expired. */
@@ -63,9 +69,14 @@ export class UgreenNas implements Nas {
   private readonly clientId = `${randomUUID()}-WEB`;
   private origin: string;
   private token: string | undefined;
+  private logins = 0;
+  /** The last answer about the storage pools, why it is missing, and when it was asked for. */
+  private pools: unknown;
+  private poolsNote: string | undefined;
+  private poolsAsked: number | undefined;
 
   /** @param settleMs After the live connection has been opened, UGOS needs a moment to measure. */
-  constructor(private readonly login: Login, private readonly log: Log, private readonly settleMs = 3_000) {
+  constructor(private readonly login: Login, private readonly log: Log, private readonly settleMs = 3_000, private readonly now = Date.now) {
     this.origin = login.address;
   }
 
@@ -89,21 +100,52 @@ export class UgreenNas implements Nas {
     const pages: Pages = { machine: await this.get(PAGES.machine) };
     await this.wakeUp();
     const notes: string[] = [];
-    // One after the other: a small NAS has better things to do.
-    for (const page of ['sensors', 'cooling', 'pools', 'drives'] as const) {
+    let asked = 0;
+    let failed = 0;
+    // One after the other: a small NAS has better things to do. The pools come last, after it is known which drives sleep.
+    for (const page of ['sensors', 'cooling', 'drives', 'pools'] as const) {
+      if (page === 'pools' && !this.poolsDue(pages.drives)) {
+        if (this.pools !== undefined) {
+          pages.pools = this.pools;
+        }
+        if (this.poolsNote !== undefined) {
+          notes.push(this.poolsNote);
+        }
+        continue;
+      }
+      asked += 1;
+      if (page === 'pools') {
+        this.poolsAsked = this.now();
+      }
       try {
         pages[page] = await this.get(PAGES[page]);
+        if (page === 'pools') {
+          this.pools = pages.pools;
+          this.poolsNote = undefined;
+        }
       } catch (error) {
         if (!(error instanceof NasError) || error.kind !== 'failed') {
           throw error;
         }
-        notes.push(`The page "${page}" could not be read: ${error.message}`);
+        failed += 1;
+        const note = `The page "${page}" could not be read: ${error.message}`;
+        notes.push(note);
+        if (page === 'pools') {
+          this.poolsNote = note;
+          if (this.pools !== undefined) {
+            pages.pools = this.pools;
+          }
+        }
       }
     }
-    if (notes.length === 4) {
+    if (failed === asked) {
       throw new NasError('no-permission', 'This account may not read the values of the NAS. It has to be an administrator.');
     }
     return { pages, notes };
+  }
+
+  private poolsDue(drives: unknown): boolean {
+    return this.poolsAsked === undefined || (this.now() - this.poolsAsked >= STORAGE_MS && allAwake(drives));
   }
 
   /** Some values are only measured while the web interface is open. */
@@ -173,7 +215,9 @@ export class UgreenNas implements Nas {
     const token = text(data['token']);
     if (result.code === OK && token) {
       this.token = token;
-      this.log.debug('The NAS accepted the login.');
+      this.logins += 1;
+      // Worth a line in the log: a login wakes sleeping drives (measured on a DXP2800).
+      this.log.info(this.logins === 1 ? 'Signed in to the NAS.' : 'Signed in to the NAS again.');
       return;
     }
     if (result.code === OK && data['enable_otp']) {

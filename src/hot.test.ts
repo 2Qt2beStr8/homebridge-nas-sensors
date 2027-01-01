@@ -43,9 +43,9 @@ test('a temperature that stays too high for ten minutes is a problem, also if it
   await start({ hotCpu: 90, hide: ['temperature:cpu'] });
   nas.status.temperatures = [{ key: 'cpu', name: 'CPU', celsius: 92 }];
   await pass(11 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 0);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 0);
   await pass(READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 1);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 1);
   assert.ok(homebridge.lines.includes('warn: NAS: Problem: CPU: 92 °C, too hot.'));
   assert.ok(!homebridge.sensorNames().includes('CPU'));
 });
@@ -59,7 +59,7 @@ test('a short peak sends nothing', async t => {
   await pass(READ_MS);
   nas.status.drives = [drive(57)];
   await pass(9 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 0);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 0);
   assert.ok(!homebridge.lines.some(line => line.startsWith('warn')));
 });
 
@@ -68,20 +68,20 @@ test('the problem survives a restart without a new message, and ends 3 degrees b
   await start({ hotDrive: 55 });
   nas.status.drives = [drive(57)];
   await pass(12 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 1);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 1);
   assert.ok(homebridge.lines.includes('warn: NAS: Problem: Drive 1: 57 °C, too hot.'));
   homebridge.stop();
   homebridge.lines.length = 0;
   await start({ hotDrive: 55 });
   await pass(3 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 1);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 1);
   assert.ok(!homebridge.lines.some(line => line.startsWith('warn')));
   nas.status.drives = [drive(53)];
   await pass(READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 1);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 1);
   nas.status.drives = [drive(52)];
   await pass(READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 0);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 0);
   // The text of a problem follows the readings, so the message names the last temperature that was too high.
   assert.ok(homebridge.lines.includes('info: NAS: Solved: Drive 1: 53 °C, too hot.'));
 });
@@ -91,10 +91,10 @@ test('a sleeping drive leaves the problem as it was', async t => {
   await start({ hotDrive: 55 });
   nas.status.drives = [drive(57)];
   await pass(12 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 1);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 1);
   nas.status.drives = [drive(undefined)];
   await pass(3 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 1);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 1);
   assert.ok(!homebridge.lines.some(line => line.includes('Solved')));
 });
 
@@ -104,12 +104,12 @@ test('settings from before, without the fields, never report a temperature', asy
   nas.status.temperatures = [{ key: 'cpu', name: 'CPU', celsius: 99 }];
   nas.status.drives = [drive(99)];
   await pass(30 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 0);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 0);
   assert.ok(!homebridge.lines.some(line => line.startsWith('warn')));
   homebridge.stop();
   await start({ hotCpu: 0, hotDrive: '', hotM2: undefined });
   await pass(30 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 0);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 0);
 });
 
 test('a break in the connection starts the ten minutes again', async t => {
@@ -121,7 +121,7 @@ test('a break in the connection starts the ten minutes again', async t => {
   await pass(5 * READ_MS);
   nas.error = undefined;
   await pass(3 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 0);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 0);
   await pass(14 * READ_MS);
-  assert.equal(homebridge.value('Problem', PROBLEM), 1);
+  assert.equal(homebridge.value('NAS Problem', PROBLEM), 1);
 });

@@ -2,9 +2,18 @@
 
 All notable changes to this project are documented in this file.
 
+## 1.0.0-beta.7
+
+- Sleeping drives: on a real DXP2800, reading the storage pools woke the drives, and the plugin did it every minute. UGREEN pools are now read at the start and then at most every 6 hours, only while all hard drives are awake. Used space and the state of pools and volumes can be that old or older.
+- A login to UGOS wakes sleeping drives, too. It cannot be avoided, and every login is now written to the log.
+- QNAP: drives and volumes are read at the start and then every 6 hours, as a precaution. Their values and warnings come correspondingly later. Not tested on a real device.
+- The sensor for problems is now called after the NAS, for example "DXP2800 Problem". A name given in the Home app stays.
+- Settings page: a note for Synology and QNAP that without https:// the password is sent without encryption.
+- Search for NAS: only the usual port of each brand and a typed port are asked again.
+
 ## 1.0.0-beta.6
 
-- Search for NAS: UGREEN is asked on port 5002, too. A real DXP2800 used this port without its owner having chosen it. A NAS that answers on more than one port is listed once.
+- Search for NAS: UGREEN is asked on port 5002, too. A NAS that answers on more than one port is listed once.
 - Search for NAS: a clearer message if nothing is found.
 
 ## 1.0.0-beta.5

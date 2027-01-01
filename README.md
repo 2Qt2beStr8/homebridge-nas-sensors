@@ -56,7 +56,7 @@ A NAS usually stands in a corner and beeps when a drive fails. If nobody is ther
 | **Speed of the fan** | Not visible, but plugins such as [Smart Sensors](https://github.com/2Qt2beStr8/homebridge-smart-sensors) can use it |
 
 - **Only reads:** the plugin never changes anything on your NAS.
-- **Drive standby:** the plugin avoids direct SMART queries where possible. QNAP reads the QTS SMART page; whether this wakes sleeping drives has not yet been verified.
+- **Drive standby:** on UGREEN, storage pools are read rarely because reading them wakes sleeping drives. A login wakes them once. QNAP drives and volumes are read every 6 hours.
 - **No false alarms:** a problem has to be there in two readings, a too high temperature for 10 minutes, and a restart of Homebridge does not report it twice.
 - **No cloud:** everything stays in your network.
 
@@ -136,7 +136,7 @@ The button **Search for NAS** on the settings page looks for UGREEN, Synology an
 
 - **Only when you tap the button.** The plugin never searches by itself.
 - **Only your own network:** the private IPv4 networks of the computer that Homebridge runs on, at most 254 addresses per network, without Docker networks. At most 64 requests run at the same time, and each one gives up after one second.
-- **No login:** the search only asks the usual port of each brand (UGREEN 9999 and 5002, Synology 5000, QNAP 8080) with a simple request, and sends no user name and no password. The computer that Homebridge runs on is asked too, because Homebridge often runs on the NAS itself. If you have changed the port of your NAS, enter the address with the port and test the connection.
+- **No login:** the search only asks the usual port of each brand (UGREEN 9999, Synology 5000, QNAP 8080) with a simple request, and sends no user name and no password. The computer that Homebridge runs on is asked too, because Homebridge often runs on the NAS itself. If you have changed the port of your NAS, enter the address with the port and test the connection.
 - **Nothing found?** Enter the address by hand. If Homebridge runs in Docker, the container needs the network mode `host`, or it only sees the network of Docker.
 
 ## What appears in the Home app
@@ -190,7 +190,7 @@ If you change the kind later, notifications and automations of this sensor have 
 
 ## Good to know
 
-- **Readings:** the plugin reads the NAS once a minute.
+- **Readings:** the plugin reads the NAS once a minute. Exceptions: UGREEN used space and pool state at the start and then at most every 6 hours while the drives are awake; QNAP drives and volumes every 6 hours.
 - **Short breaks:** if the NAS does not answer, the last values stay for five minutes. After that, the Home app shows "No Response".
 - **Sleeping drives:** the NAS may not report a temperature while a drive sleeps. The last one stays then.
 - **A new drive in the same slot** takes over the sensor of the old one, with its room and automations.
@@ -279,7 +279,8 @@ Still stuck? Turn on **Write more to the log** under **More settings** and [repo
 ## Known limitations
 
 - UGREEN, Synology and QNAP have no official interface for other programs. The plugin uses the ones of the web interfaces, which can change with an update of the NAS.
-- **QNAP drive standby:** the plugin reads the QTS SMART page. Whether this wakes sleeping drives has not yet been verified; please report what you observe on a real QNAP.
+- **Login and sleeping drives (UGREEN):** every login wakes sleeping drives once, for example after a restart of Homebridge. Whether the readings of every minute keep awake drives from falling asleep is not yet verified.
+- **Synology and QNAP drive standby:** not yet tested on a real device; please report what you observe.
 - Accounts with two-factor authentication do not work.
 - If Homebridge runs on the NAS itself, it cannot report that the NAS is off.
 - The words of a notification come from Apple Home.
