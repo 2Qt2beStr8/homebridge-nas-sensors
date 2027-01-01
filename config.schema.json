@@ -41,7 +41,7 @@
                   ]
                 },
                 {
-                  "title": "Synology (DSM 7)",
+                  "title": "Synology (DSM 6 or 7)",
                   "enum": [
                     "synology"
                   ]
@@ -75,6 +75,12 @@
               "type": "boolean",
               "default": false,
               "description": "Turn on only if the NAS certificate is trusted by Node.js. Self-signed certificates are not trusted by default."
+            },
+            "readSystemTemperature": {
+              "title": "Synology: Read the system temperature",
+              "type": "boolean",
+              "default": false,
+              "description": "Adds the temperature and the overheating warning of the NAS itself. Reading them accesses the drives every minute, so they probably never go to standby."
             },
             "readDrives": {
               "title": "UGREEN: Read HDD temperatures and status",

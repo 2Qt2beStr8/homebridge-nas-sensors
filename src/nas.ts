@@ -97,6 +97,8 @@ export interface Login {
   username: string;
   password: string;
   language: Language;
+  /** Synology only: read the system temperature every time, which accesses the drives. Defaults to false. */
+  readSystemTemperature?: boolean;
   /** Verify the HTTPS certificate. False by default for compatibility with NAS self-signed certificates. */
   verifyTls?: boolean;
   /** UGREEN only: read drive temperatures and states. Defaults to true. */

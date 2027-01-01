@@ -9,7 +9,7 @@ import { UgreenNas } from './ugreen/client.js';
 export function createNas(brand: Brand, login: Login, log: Log, store?: SessionStore): Nas {
   switch (brand) {
     case 'synology':
-      return new SynologyNas(login, log);
+      return new SynologyNas(login, log, store);
     case 'qnap':
       return new QnapNas(login, log);
     default:

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { record, text } from './data.js';
 
-/** What is kept of a login to UGOS, so that a restart does not need a new one. Never the password. */
+/** What is kept of a login to UGOS or DSM, so that a restart does not need a new one. Never the password. */
 export interface Session {
   /** The address and the account that the login belongs to, as in the settings. */
   address: string;
@@ -16,6 +16,8 @@ export interface Session {
   token: string;
   /** The last answer about the storage pools, which must not be asked while a drive sleeps. */
   pools?: unknown;
+  /** Synology: the answer about the device, which accesses the drives. */
+  info?: unknown;
 }
 
 export interface SessionStore {
@@ -35,7 +37,7 @@ export function sessionFile(storage: () => string, id: string, warn: (message: s
       try {
         const saved = record(JSON.parse(readFileSync(file(), 'utf8')));
         const [address, username, clientId, check, origin, token] = ['address', 'username', 'clientId', 'check', 'origin', 'token'].map(key => text(saved[key]));
-        return address && username && clientId && check && origin && token ? { address, username, clientId, check, origin, token, pools: saved['pools'] } : undefined;
+        return address && username && clientId && check && origin && token ? { address, username, clientId, check, origin, token, pools: saved['pools'], info: saved['info'] } : undefined;
       } catch {
         return undefined;
       }

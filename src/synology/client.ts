@@ -1,12 +1,16 @@
+import { randomUUID, scryptSync } from 'node:crypto';
 import { number, record, text } from '../data.js';
 import { ask } from '../http.js';
 import type { Answer } from '../http.js';
 import { NasError } from '../nas.js';
 import type { Log, Login, Nas, Status } from '../nas.js';
+import type { SessionStore } from '../session.js';
 import { toStatus } from './model.js';
 import type { Pages } from './model.js';
 
 const ENTRY = '/webapi/entry.cgi';
+/** Up to DSM 6, the login has its own address. */
+const AUTH = '/webapi/auth.cgi';
 /** The pages that the web interface of DSM reads, with the version of each API. Nothing here starts a test. */
 const PAGES = {
   info: ['SYNO.DSM.Info', '2', 'getinfo'],
@@ -53,8 +57,16 @@ const failed = (code: number | undefined): NasError => new NasError('failed', `S
 export class SynologyNas implements Nas {
   private readonly stop = new AbortController();
   private sid: string | undefined;
+  /** The answer about the device, kept because asking for it accesses the drives. */
+  private info: unknown;
+  private readonly clientId: string = randomUUID();
+  private salt = this.clientId;
+  /** The login is the one from before the restart, and DSM has not accepted it yet. */
+  private restored = false;
 
-  constructor(private readonly login: Login, private readonly log: Log) {}
+  constructor(private readonly login: Login, private readonly log: Log, private readonly store?: SessionStore) {
+    this.restore();
+  }
 
   async read(): Promise<Status> {
     const { pages, notes } = await this.pages();
@@ -72,22 +84,85 @@ export class SynologyNas implements Nas {
 
   private async pages(): Promise<{ pages: Pages; notes: string[] }> {
     // Without this page, it is not a Synology NAS that we may read.
-    const pages: Pages = { info: await this.get('info') };
+    await this.readInfo();
+    let storage: unknown;
     const notes: string[] = [];
     try {
-      pages.storage = await this.get('storage');
+      storage = await this.get('storage');
     } catch (error) {
-      if (!(error instanceof NasError) || !['failed', 'no-permission', 'other-device'].includes(error.kind)) {
+      // Without a session, the NAS has turned down the login itself, not only this page.
+      if (!(error instanceof NasError) || !['failed', 'no-permission', 'other-device'].includes(error.kind) || this.sid === undefined) {
         throw error;
       }
       notes.push(`The page "storage" could not be read: ${error.message}`);
     }
-    return { pages, notes };
+    // A new login in the meantime has dropped the kept answer.
+    await this.readInfo();
+    this.remember();
+    return { pages: { info: this.info, ...(storage === undefined ? {} : { storage }) }, notes };
+  }
+
+  /**
+   * SYNO.DSM.Info accesses the drives, unlike the storage list (measured on a DS213+ with DSM 6). So it is read once for each
+   * login, without its temperature, which would grow old. With the setting for the system temperature, it is read every time.
+   */
+  private async readInfo(): Promise<void> {
+    const every = this.login.readSystemTemperature === true;
+    if (!every && this.sid !== undefined && this.info !== undefined) {
+      return;
+    }
+    const info = await this.get('info');
+    if (every) {
+      this.info = info;
+      return;
+    }
+    const rest = { ...record(info) };
+    delete rest['temperature'];
+    delete rest['temperature_warn'];
+    this.info = rest;
+  }
+
+  private check(): string {
+    return scryptSync(this.login.password, this.salt, 32).toString('base64');
+  }
+
+  private restore(): void {
+    const saved = this.store?.load();
+    if (!saved || saved.address !== this.login.address || saved.username !== this.login.username) {
+      return;
+    }
+    this.salt = saved.clientId;
+    if (saved.check !== this.check()) {
+      this.salt = this.clientId;
+      return;
+    }
+    this.sid = saved.token;
+    this.info = saved.info;
+    this.restored = true;
+    this.log.info('Using the login from before the restart.');
+  }
+
+  private saved = '';
+
+  private remember(): void {
+    const { sid } = this;
+    if (!this.store || sid === undefined) {
+      return;
+    }
+    // With the system temperature, the answer changes every time and is not needed after a restart.
+    const info = this.login.readSystemTemperature === true ? undefined : this.info;
+    const kept = JSON.stringify([sid, info]);
+    if (kept === this.saved) {
+      return;
+    }
+    this.saved = kept;
+    const { address, username } = this.login;
+    this.store.save({ address, username, clientId: this.salt, check: this.check(), origin: address, token: sid, info });
   }
 
   /** Everything is sent in the body. Only the name of the call is in the address. */
-  private async call(api: string, version: string, method: string, extra: Record<string, string>): Promise<Reply> {
-    const url = new URL(ENTRY, this.login.address);
+  private async call(api: string, version: string, method: string, extra: Record<string, string>, path = ENTRY): Promise<Reply> {
+    const url = new URL(path, this.login.address);
     url.search = new URLSearchParams({ api, version, method }).toString();
     const body = new URLSearchParams({ api, version, method, ...extra }).toString();
     const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
@@ -102,7 +177,14 @@ export class SynologyNas implements Nas {
     const [api, version, method] = PAGES[page];
     const result = await this.call(api, version, method, { _sid: this.sid ?? '' });
     if (result.success) {
+      this.restored = false;
       return result.data;
+    }
+    // A kept login that DSM turns down for any reason of its own is replaced once.
+    if (this.restored && result.code !== undefined && NO_PERMISSION.includes(result.code)) {
+      this.restored = false;
+      this.sid = undefined;
+      return this.get(page);
     }
     if (result.code !== undefined && EXPIRED.includes(result.code)) {
       this.sid = undefined;
@@ -121,11 +203,18 @@ export class SynologyNas implements Nas {
 
   private async signIn(): Promise<void> {
     const { username, password } = this.login;
-    const result = await this.call('SYNO.API.Auth', '6', 'login', { account: username, passwd: password, format: 'sid' });
+    const fields = { account: username, passwd: password, format: 'sid' };
+    let result = await this.call('SYNO.API.Auth', '6', 'login', fields);
+    // DSM 6 answers with "no such API" here.
+    if (!result.success && result.code === 102) {
+      result = await this.call('SYNO.API.Auth', '6', 'login', fields, AUTH);
+    }
     const sid = text(record(result.data)['sid']);
     if (result.success && sid) {
       this.sid = sid;
-      this.log.debug('The NAS accepted the login.');
+      this.info = undefined;
+      this.restored = false;
+      this.log.info('Signed in to the NAS.');
       return;
     }
     const { code } = result;
